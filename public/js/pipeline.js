@@ -59,9 +59,12 @@ function makeAiItem(text, raw) {
 }
 
 // Step 2: if two items point to the exact same words, keep one (confirmed beats unclear).
+// If the dropped item belongs to a different field, keep a needs_review copy for that field,
+// so the field is never silently turned into "missing".
 function removeSameRange(items) {
   const kept = [];
   const indexByRange = new Map();
+  const dropped = [];
 
   for (const item of items) {
     const hasRange = (item.status === "confirmed" || item.status === "unclear") && item.start >= 0;
@@ -75,7 +78,21 @@ function removeSameRange(items) {
       indexByRange.set(key, kept.length);
       kept.push(item);
     } else if (kept[oldIndex].status === "unclear" && item.status === "confirmed") {
+      dropped.push(kept[oldIndex]);
       kept[oldIndex] = item;
+    } else {
+      dropped.push(item);
+    }
+  }
+
+  for (const lost of dropped) {
+    const fieldStillHasItem = kept.some((k) => k.field === lost.field && k.status !== "missing");
+    if (!fieldStillHasItem) {
+      kept.push({
+        ...lost,
+        status: "needs_review",
+        reason: "Same words were used for another field, please review. " + lost.reason,
+      });
     }
   }
   return kept;
@@ -217,7 +234,8 @@ function downgradeVagueConfirmed(text, aiItems, flags) {
 // Build the full result (Contract B) from the raw AI items. Pure function, easy to test.
 export function buildResultFromAi(text, rawItems, apiSource) {
   const aiItems = [];
-  for (const raw of rawItems) {
+  const safeRawItems = Array.isArray(rawItems) ? rawItems : [];
+  for (const raw of safeRawItems) {
     const validField = FIELD_NAMES.includes(raw && raw.field) || (raw && raw.field === "other");
     if (!isObject(raw) || !validField || !ALLOWED_CATEGORIES.includes(raw.category)) {
       continue;
