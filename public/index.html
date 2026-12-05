@@ -3,9 +3,151 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClariX</title>
+  <title>ClariX — Client Brief Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>ClariX is starting</h1>
+  <header class="desk-header">
+    <div class="desk-header-inner">
+      <div class="brand-group">
+        <h1 class="brand-title">ClariX</h1>
+        <p class="brand-subtitle">Editor's desk for turning vague client requests into verified briefs.</p>
+      </div>
+      <div id="source-badge-wrap" class="source-badge-wrap" hidden>
+        <span id="source-badge" class="source-badge"></span>
+        <span id="preview-tag" class="preview-tag" hidden>Preview only</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="desk-layout">
+    <section class="pane pane-left" aria-labelledby="request-heading">
+      <div class="pane-header">
+        <h2 id="request-heading">Client request</h2>
+      </div>
+
+      <form id="analyze-form" class="request-form" novalidate>
+        <label class="sr-only" for="request-input">Client request text</label>
+        <div class="paper-sheet">
+          <textarea
+            id="request-input"
+            class="lined-textarea"
+            name="request"
+            rows="11"
+            maxlength="3000"
+            placeholder="Paste the client's email, chat message, or brief notes here..."
+          ></textarea>
+        </div>
+
+        <div class="input-meta">
+          <p class="privacy-notice">Do not paste confidential client information</p>
+          <p id="char-counter" class="char-counter" aria-live="polite">0 / 3000</p>
+        </div>
+
+        <div class="action-row">
+          <button type="submit" id="analyze-btn" class="btn btn-primary">Analyze</button>
+          <button type="button" id="example-btn" class="btn btn-secondary">Try an example</button>
+        </div>
+
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+      </form>
+
+      <section id="highlighted-section" class="highlighted-panel" aria-labelledby="highlighted-heading" hidden>
+        <h3 id="highlighted-heading">Highlighted original text</h3>
+        <p class="panel-note">Read-only copy with verified quotes and vague words marked.</p>
+        <div id="highlighted-text" class="highlighted-text" aria-readonly="true"></div>
+      </section>
+    </section>
+
+    <section class="pane pane-right" aria-labelledby="results-heading">
+      <div class="pane-header">
+        <h2 id="results-heading">Editorial review</h2>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <p class="empty-title">No brief analysed yet.</p>
+        <p class="empty-body">Paste a client request on the left or click <strong>Try an example</strong>, then select <strong>Analyze</strong> to sort verified facts from gaps.</p>
+      </div>
+
+      <div id="results-container" class="results-container" hidden>
+        <section id="field-status-section" class="result-section" aria-labelledby="field-status-heading">
+          <div class="section-head">
+            <h3 id="field-status-heading">Brief coverage</h3>
+            <span id="field-status-note" class="section-note"></span>
+          </div>
+          <ul id="field-status-list" class="field-status-list"></ul>
+        </section>
+
+        <section class="result-section" aria-labelledby="confirmed-heading">
+          <div class="section-head">
+            <h3 id="confirmed-heading">Confirmed</h3>
+            <span id="count-confirmed" class="count-pill">0</span>
+          </div>
+          <div id="list-confirmed" class="card-grid"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="unclear-heading">
+          <div class="section-head">
+            <h3 id="unclear-heading">Unclear</h3>
+            <span id="count-unclear" class="count-pill">0</span>
+          </div>
+          <div id="list-unclear" class="card-grid"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="missing-heading">
+          <div class="section-head">
+            <h3 id="missing-heading">Missing</h3>
+            <span id="count-missing" class="count-pill">0</span>
+          </div>
+          <div id="list-missing" class="card-grid"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="review-heading">
+          <div class="section-head">
+            <h3 id="review-heading">Needs review</h3>
+            <span id="count-needs-review" class="count-pill">0</span>
+          </div>
+          <div id="list-needs-review" class="card-grid"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="vague-heading">
+          <div class="section-head">
+            <h3 id="vague-heading">Vague-word flags</h3>
+            <span id="count-vague" class="count-pill">0</span>
+          </div>
+          <div id="list-vague" class="card-grid"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="brief-heading">
+          <div class="section-head">
+            <h3 id="brief-heading">Brief</h3>
+            <span class="section-note">Confirmed facts only; edits change wording only</span>
+          </div>
+          <div id="list-brief" class="editor-list"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="checklist-heading">
+          <div class="section-head">
+            <h3 id="checklist-heading">Deliverables checklist</h3>
+            <span class="section-note">Confirmed items only; others stay To be confirmed</span>
+          </div>
+          <div id="list-checklist" class="editor-list"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="questions-heading">
+          <div class="section-head">
+            <h3 id="questions-heading">Questions</h3>
+            <span id="count-questions" class="count-pill">0</span>
+          </div>
+          <ol id="list-questions" class="questions-list"></ol>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/ui.js"></script>
 </body>
 </html>
