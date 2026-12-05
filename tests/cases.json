@@ -247,5 +247,317 @@
         { "word": "modern", "negationWarning": false }
       ]
     }
+  ],
+  "buildBrief": [
+    {
+      "name": "empty input gives 7 placeholders",
+      "items": [],
+      "fieldStatus": {},
+      "expectedLines": [
+        { "field": "project_type", "text": "Project type: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "Core features: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "content", "text": "Content and assets: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "budget", "text": "Budget: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "deadline", "text": "Deadline: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" }
+      ]
+    },
+    {
+      "name": "unclear, missing, needs_review, and suggestedCategory confirmed stay out",
+      "items": [
+        {
+          "id": "i1",
+          "field": "project_type",
+          "label": "Booking website",
+          "suggestedCategory": "confirmed",
+          "status": "needs_review"
+        },
+        {
+          "id": "i2",
+          "field": "pages",
+          "label": "Modern homepage",
+          "suggestedCategory": "confirmed",
+          "status": "unclear"
+        },
+        {
+          "id": "i3",
+          "field": "budget",
+          "label": "Budget not stated",
+          "suggestedCategory": "missing",
+          "status": "missing"
+        },
+        {
+          "id": "i4",
+          "field": "deadline",
+          "label": "Launch on 20 May",
+          "suggestedCategory": "unclear",
+          "status": "confirmed"
+        }
+      ],
+      "fieldStatus": {
+        "project_type": "confirmed",
+        "pages": "unclear",
+        "features": "unchecked",
+        "content": "missing",
+        "budget": "missing",
+        "deadline": "confirmed",
+        "definition_of_done": "needs_review"
+      },
+      "expectedLines": [
+        { "field": "project_type", "text": "Project type: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "Core features: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "content", "text": "Content and assets: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "budget", "text": "Budget: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "deadline", "text": "Launch on 20 May", "state": "confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" }
+      ]
+    },
+    {
+      "name": "edited confirmed label is used and edited unclear item stays out",
+      "items": [
+        {
+          "id": "i1",
+          "field": "project_type",
+          "label": "Dental clinic appointment website (edited)",
+          "status": "confirmed",
+          "userEdited": true
+        },
+        {
+          "id": "i2",
+          "field": "features",
+          "label": "Fast search bar (edited)",
+          "status": "unclear",
+          "userEdited": true
+        }
+      ],
+      "fieldStatus": {
+        "project_type": "confirmed",
+        "features": "unclear"
+      },
+      "expectedLines": [
+        { "field": "project_type", "text": "Dental clinic appointment website (edited)", "state": "confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "Core features: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "content", "text": "Content and assets: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "budget", "text": "Budget: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "deadline", "text": "Deadline: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" }
+      ]
+    },
+    {
+      "name": "confirmed other items come after the 7 fields",
+      "items": [
+        {
+          "id": "i1",
+          "field": "other",
+          "label": "Hindi and English support",
+          "status": "confirmed"
+        },
+        {
+          "id": "i2",
+          "field": "budget",
+          "label": "Budget capped at INR 40,000",
+          "status": "confirmed"
+        },
+        {
+          "id": "i3",
+          "field": "other",
+          "label": "Hosting on Cloudflare",
+          "status": "confirmed"
+        }
+      ],
+      "fieldStatus": {},
+      "expectedLines": [
+        { "field": "project_type", "text": "Project type: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "Core features: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "content", "text": "Content and assets: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "budget", "text": "Budget capped at INR 40,000", "state": "confirmed" },
+        { "field": "deadline", "text": "Deadline: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "other", "text": "Hindi and English support", "state": "confirmed" },
+        { "field": "other", "text": "Hosting on Cloudflare", "state": "confirmed" }
+      ]
+    },
+    {
+      "name": "confirmed items with missing, non-string, or whitespace labels are ignored",
+      "items": [
+        { "id": "i1", "field": "project_type", "status": "confirmed" },
+        { "id": "i2", "field": "pages", "label": 123, "status": "confirmed" },
+        { "id": "i3", "field": "budget", "label": "   \t ", "status": "confirmed" },
+        { "id": "i4", "field": "features", "label": "   ", "status": "confirmed" },
+        { "id": "i5", "field": "features", "label": "WhatsApp booking button", "status": "confirmed" },
+        { "id": "i6", "field": "other", "label": "  ", "status": "confirmed" }
+      ],
+      "fieldStatus": {},
+      "expectedLines": [
+        { "field": "project_type", "text": "Project type: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "WhatsApp booking button", "state": "confirmed" },
+        { "field": "content", "text": "Content and assets: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "budget", "text": "Budget: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "deadline", "text": "Deadline: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" }
+      ]
+    },
+    {
+      "name": "null and non-object entries inside items array are ignored",
+      "items": [
+        null,
+        "bad-entry",
+        42,
+        ["nested"],
+        { "id": "i1", "field": "content", "label": "Client provides photos", "status": "confirmed" }
+      ],
+      "fieldStatus": null,
+      "expectedLines": [
+        { "field": "project_type", "text": "Project type: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "Core features: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "content", "text": "Client provides photos", "state": "confirmed" },
+        { "field": "budget", "text": "Budget: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "deadline", "text": "Deadline: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" }
+      ]
+    },
+    {
+      "name": "non-array items does not crash and gives 7 placeholders",
+      "items": null,
+      "fieldStatus": null,
+      "expectedLines": [
+        { "field": "project_type", "text": "Project type: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "pages", "text": "Pages or screens: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "features", "text": "Core features: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "content", "text": "Content and assets: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "budget", "text": "Budget: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "deadline", "text": "Deadline: To be confirmed", "state": "to_be_confirmed" },
+        { "field": "definition_of_done", "text": "Definition of done: To be confirmed", "state": "to_be_confirmed" }
+      ]
+    }
+  ],
+  "pickQuestions": [
+    {
+      "name": "missing priority order and max 5 cap",
+      "items": [
+        { "field": "project_type", "status": "unclear", "start": 0, "question": "What kind of site?" }
+      ],
+      "fieldStatus": {
+        "project_type": "missing",
+        "pages": "missing",
+        "features": "missing",
+        "content": "missing",
+        "budget": "missing",
+        "deadline": "missing",
+        "definition_of_done": "missing"
+      },
+      "expected": [
+        { "field": "budget", "text": "What is your target budget or budget range for this project?" },
+        { "field": "deadline", "text": "When do you need this completed or launched?" },
+        { "field": "pages", "text": "Which specific pages or screens are needed in the first version?" },
+        { "field": "features", "text": "What key features or user actions must work on launch day?" },
+        { "field": "content", "text": "Who will provide the text, images, logo, and branding assets?" }
+      ]
+    },
+    {
+      "name": "missing fields come before unclear items sorted by start position",
+      "items": [
+        { "field": "features", "status": "unclear", "start": 90, "question": "Which exact payment gateway do you need?" },
+        { "field": "project_type", "status": "unclear", "start": 10, "question": "Is this a static site or a web app?" },
+        { "field": "content", "status": "unclear", "start": 45, "question": "Will you supply the product copy?" }
+      ],
+      "fieldStatus": {
+        "deadline": "missing",
+        "project_type": "unclear",
+        "content": "unclear",
+        "features": "unclear"
+      },
+      "expected": [
+        { "field": "deadline", "text": "When do you need this completed or launched?" },
+        { "field": "project_type", "text": "Is this a static site or a web app?" },
+        { "field": "content", "text": "Will you supply the product copy?" },
+        { "field": "features", "text": "Which exact payment gateway do you need?" }
+      ]
+    },
+    {
+      "name": "no duplicate field including other",
+      "items": [
+        { "field": "budget", "status": "missing", "question": "What budget range works for you?" },
+        { "field": "features", "status": "unclear", "start": 15, "question": "First features question?" },
+        { "field": "features", "status": "unclear", "start": 40, "question": "Second features question?" },
+        { "field": "other", "status": "unclear", "start": 60, "quote": "custom CRM", "question": "Which CRM tool do you use?" },
+        { "field": "other", "status": "unclear", "start": 80, "quote": "multi-language", "question": "Which languages are needed?" }
+      ],
+      "fieldStatus": {
+        "budget": "missing",
+        "features": "unclear"
+      },
+      "expected": [
+        { "field": "budget", "text": "What budget range works for you?" },
+        { "field": "features", "text": "First features question?" },
+        { "field": "other", "text": "Which CRM tool do you use?" }
+      ]
+    },
+    {
+      "name": "needs_review and confirmed skipped, unchecked fallback gives no questions",
+      "items": [
+        { "field": "budget", "status": "needs_review", "start": 5, "question": "Ignore needs_review question" },
+        { "field": "deadline", "status": "confirmed", "start": 20, "question": "Ignore confirmed question" }
+      ],
+      "fieldStatus": {
+        "project_type": "unchecked",
+        "pages": "confirmed",
+        "features": "needs_review",
+        "content": "unchecked",
+        "budget": "needs_review",
+        "deadline": "confirmed",
+        "definition_of_done": "unchecked"
+      },
+      "expected": []
+    },
+    {
+      "name": "AI question vs FIELDS template fallback vs generic other question mentioning quote or label",
+      "items": [
+        { "field": "pages", "status": "unclear", "start": 5, "question": "How many service pages do you need?" },
+        { "field": "content", "status": "unclear", "start": 25, "question": "   " },
+        { "field": "other", "status": "unclear", "start": 50, "quote": "Zoho sync", "label": "Sync with CRM", "question": "" }
+      ],
+      "fieldStatus": {},
+      "expected": [
+        { "field": "pages", "text": "How many service pages do you need?" },
+        { "field": "content", "text": "Who will provide the text, images, logo, and branding assets?" },
+        { "field": "other", "textContains": "Zoho sync" }
+      ]
+    },
+    {
+      "name": "other item without quote mentions label in generic question",
+      "items": [
+        { "field": "other", "status": "unclear", "start": 12, "quote": "", "label": "WhatsApp notifications", "question": "" }
+      ],
+      "fieldStatus": {},
+      "expected": [
+        { "field": "other", "textContains": "WhatsApp notifications" }
+      ]
+    },
+    {
+      "name": "null and non-object entries inside items array are ignored",
+      "items": [
+        null,
+        "bad",
+        99,
+        { "field": "budget", "status": "unclear", "start": 8, "question": "" }
+      ],
+      "fieldStatus": null,
+      "expected": [
+        { "field": "budget", "text": "What is your target budget or budget range for this project?" }
+      ]
+    },
+    {
+      "name": "non-array items and missing fieldStatus do not crash",
+      "items": "invalid",
+      "fieldStatus": null,
+      "expected": []
+    }
   ]
 }
