@@ -594,5 +594,274 @@
       "fieldStatus": null,
       "expected": []
     }
+  ],
+  "pipeline": [
+    {
+      "id": "T-P1",
+      "name": "T-P1 made-up quote becomes needs_review and stays out of brief",
+      "text": "We need a mobile app for delivery.",
+      "rawItems": [
+        {
+          "field": "budget",
+          "label": "Budget 50k",
+          "category": "confirmed",
+          "quote": "Budget is 50k INR",
+          "reason": "Budget stated",
+          "question": ""
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "aiItem": {
+          "field": "budget",
+          "status": "needs_review",
+          "quoteVerified": false,
+          "suggestedCategory": "confirmed"
+        },
+        "fieldStatus": { "budget": "needs_review" },
+        "notInBriefLabels": ["Budget 50k"]
+      }
+    },
+    {
+      "id": "T-P2",
+      "name": "T-P2 same field confirmed plus missing drops missing and keeps field confirmed",
+      "text": "We need an e-commerce website.",
+      "rawItems": [
+        {
+          "field": "project_type",
+          "label": "E-commerce website",
+          "category": "confirmed",
+          "quote": "e-commerce website",
+          "reason": "Stated",
+          "question": ""
+        },
+        {
+          "field": "project_type",
+          "label": "Project type missing",
+          "category": "missing",
+          "quote": "",
+          "reason": "Not stated",
+          "question": "What kind of project?"
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "noMissingForField": "project_type",
+        "fieldStatus": { "project_type": "confirmed" }
+      }
+    },
+    {
+      "id": "T-P3",
+      "name": "T-P3 same range duplicate in same field keeps exactly one item",
+      "text": "Build a booking website.",
+      "rawItems": [
+        {
+          "field": "project_type",
+          "label": "Booking website (unclear)",
+          "category": "unclear",
+          "quote": "booking website",
+          "reason": "Unclear scope",
+          "question": "What kind of booking?"
+        },
+        {
+          "field": "project_type",
+          "label": "Booking website",
+          "category": "confirmed",
+          "quote": "booking website",
+          "reason": "Clear type",
+          "question": ""
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "sameRangeCount": { "start": 8, "end": 23, "count": 1 }
+      }
+    },
+    {
+      "id": "T-P4",
+      "name": "T-P4 confirmed item with vague word professional downgrades to unclear and stays out of brief",
+      "text": "Build a professional website.",
+      "rawItems": [
+        {
+          "field": "project_type",
+          "label": "Professional website",
+          "category": "confirmed",
+          "quote": "professional website",
+          "reason": "Type stated",
+          "question": ""
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "aiItem": {
+          "field": "project_type",
+          "status": "unclear",
+          "suggestedCategory": "confirmed"
+        },
+        "notInBriefLabels": ["Professional website"]
+      }
+    },
+    {
+      "id": "T-P5",
+      "name": "T-P5 clear confirmed item stays confirmed and appears in brief",
+      "text": "We need a website for our bakery.",
+      "rawItems": [
+        {
+          "field": "project_type",
+          "label": "Bakery website",
+          "category": "confirmed",
+          "quote": "website",
+          "reason": "Clear type",
+          "question": ""
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "aiItem": {
+          "field": "project_type",
+          "status": "confirmed",
+          "quoteVerified": true
+        },
+        "fieldStatus": { "project_type": "confirmed" },
+        "inBriefLines": [
+          { "field": "project_type", "text": "Bakery website", "state": "confirmed" }
+        ]
+      }
+    },
+    {
+      "id": "T-P6",
+      "name": "T-P6 two rule vague flags sharing the same range both survive as unclear",
+      "text": "Make it professional and launch soon.",
+      "rawItems": [],
+      "apiSource": "mock",
+      "checks": {
+        "ruleItemsPresent": [
+          { "field": "other", "label": "Vague wording: \"professional\"", "status": "unclear", "start": 0, "end": 37 },
+          { "field": "deadline", "label": "Vague wording: \"soon\"", "status": "unclear", "start": 0, "end": 37 }
+        ]
+      }
+    },
+    {
+      "id": "T-P7",
+      "name": "T-P7 AI missing item with non-empty quote becomes needs_review",
+      "text": "We need a clinic website.",
+      "rawItems": [
+        {
+          "field": "budget",
+          "label": "Budget",
+          "category": "missing",
+          "quote": "clinic website",
+          "reason": "Missing",
+          "question": "What is your budget?"
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "aiItem": {
+          "field": "budget",
+          "status": "needs_review",
+          "suggestedCategory": "missing"
+        },
+        "fieldStatus": { "budget": "needs_review" }
+      }
+    },
+    {
+      "id": "T-P8a",
+      "name": "T-P8a non-array rawItems does not crash and keeps all 7 fields",
+      "text": "We need a website.",
+      "rawItems": null,
+      "apiSource": "mock",
+      "checks": {
+        "hasAllSevenFields": true
+      }
+    },
+    {
+      "id": "T-P8b",
+      "name": "T-P8b rawItems with null, number, and missing-field object does not crash and keeps all 7 fields",
+      "text": "We need a website.",
+      "rawItems": [
+        null,
+        42,
+        { "category": "confirmed", "quote": "website" }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "hasAllSevenFields": true
+      }
+    },
+    {
+      "id": "T-P9",
+      "name": "T-P9 same range across two different fields keeps both with one needs_review",
+      "text": "Build a booking website.",
+      "rawItems": [
+        {
+          "field": "project_type",
+          "label": "Booking website",
+          "category": "confirmed",
+          "quote": "booking website",
+          "reason": "Clear type",
+          "question": ""
+        },
+        {
+          "field": "features",
+          "label": "Online booking feature",
+          "category": "unclear",
+          "quote": "booking website",
+          "reason": "Unclear booking flow",
+          "question": "What booking steps are needed?"
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "differentFieldsSameRange": {
+          "fields": ["project_type", "features"],
+          "quote": "booking website"
+        }
+      }
+    },
+    {
+      "id": "T-P9b",
+      "name": "T-P9b reverse order unclear features then confirmed project_type keeps project_type confirmed",
+      "text": "Build a booking website.",
+      "rawItems": [
+        {
+          "field": "features",
+          "label": "Online booking feature",
+          "category": "unclear",
+          "quote": "booking website",
+          "reason": "Unclear booking flow",
+          "question": "What booking steps are needed?"
+        },
+        {
+          "field": "project_type",
+          "label": "Booking website",
+          "category": "confirmed",
+          "quote": "booking website",
+          "reason": "Clear type",
+          "question": ""
+        }
+      ],
+      "apiSource": "mock",
+      "checks": {
+        "aiItems": [
+          {
+            "field": "project_type",
+            "status": "confirmed",
+            "quoteVerified": true
+          },
+          {
+            "field": "features",
+            "status": "needs_review",
+            "quote": "booking website",
+            "quoteVerified": true
+          }
+        ],
+        "fieldsNotMissing": ["project_type", "features"],
+        "inBriefLines": [
+          { "field": "project_type", "text": "Booking website", "state": "confirmed" }
+        ],
+        "notInBriefLabels": ["Online booking feature"]
+      }
+    }
   ]
 }
