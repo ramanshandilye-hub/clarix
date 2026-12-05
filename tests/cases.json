@@ -246,6 +246,41 @@
       "expected": [
         { "word": "modern", "negationWarning": false }
       ]
+    },
+    {
+      "name": "Devanagari S7 text flags आधुनिक and अच्छी in order",
+      "text": "मुझे अपने रेस्टोरेंट के लिए एक आधुनिक और अच्छी वेबसाइट चाहिए।",
+      "expected": [
+        { "word": "आधुनिक", "negationWarning": false },
+        { "word": "अच्छी", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "Devanagari जल्दी is flagged",
+      "text": "यह काम जल्दी चाहिए।",
+      "expected": [
+        { "word": "जल्दी", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "Devanagari whole-word boundary rejects आधुनिक inside आधुनिकता",
+      "text": "आधुनिकता चाहिए।",
+      "expected": []
+    },
+    {
+      "name": "Devanagari अच्छा and सुंदर are flagged in order",
+      "text": "अच्छा और सुंदर डिज़ाइन चाहिए।",
+      "expected": [
+        { "word": "अच्छा", "negationWarning": false },
+        { "word": "सुंदर", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "Devanagari interjection अच्छा is flagged (known false positive limitation)",
+      "text": "अच्छा, ठीक है।",
+      "expected": [
+        { "word": "अच्छा", "negationWarning": false }
+      ]
     }
   ],
   "buildBrief": [

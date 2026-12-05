@@ -214,6 +214,12 @@
         "otherUnclear": ["आधुनिक", "अच्छी"],
         "arguable": [],
         "expectedBehaviour": "No crash. rules.js flags nothing (Roman-script list). Quotes either verify against the Devanagari text or the item becomes needs_review. Never a false confirmed."
+      },
+      "afterFix": {
+        "date": "5 Dec 2026",
+        "flags": ["आधुनिक", "अच्छी"],
+        "result": "correct",
+        "note": "Devanagari vague words added after the first run showed a miss."
       }
     },
     {
