@@ -3,7 +3,7 @@
 // IMPORTANT: this file never logs the user's text or the model's answer.
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
-const TIMEOUT_MS = 30000;
+const TIMEOUT_MS = 15000;
 const MAX_QUOTE_LENGTH = 200;
 const MAX_ITEMS = 30;
 
@@ -65,6 +65,7 @@ async function callGeminiOnce(text, env) {
     ],
     generationConfig: {
       temperature: 0.1,
+      thinkingConfig: { thinkingLevel: "low" },
       responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: RESPONSE_SCHEMA } },
     },
   };
