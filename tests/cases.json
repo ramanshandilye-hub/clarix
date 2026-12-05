@@ -1,0 +1,142 @@
+{
+  "verifyQuote": [
+    {
+      "name": "exact quote",
+      "text": "We need a booking page for our clinic.",
+      "quote": "booking page",
+      "verified": true,
+      "start": 10,
+      "end": 22,
+      "expectedSlice": "booking page"
+    },
+    {
+      "name": "different case",
+      "text": "The Dashboard Must Support Dark Mode.",
+      "quote": "dashboard must support",
+      "verified": true,
+      "start": 4,
+      "end": 26,
+      "expectedSlice": "Dashboard Must Support"
+    },
+    {
+      "name": "multiple spaces and newlines",
+      "text": "Please add\n  user   login\nwith email.",
+      "quote": "add user login with",
+      "verified": true,
+      "start": 7,
+      "end": 30,
+      "expectedSlice": "add\n  user   login\nwith"
+    },
+    {
+      "name": "curly quotes",
+      "text": "Client said: \u201cWe\u2019ll launch next week.\u201d",
+      "quote": "\"We'll launch next week.\"",
+      "verified": true,
+      "start": 13,
+      "end": 38,
+      "expectedSlice": "\u201cWe\u2019ll launch next week.\u201d"
+    },
+    {
+      "name": "non-breaking space",
+      "text": "Budget is 500\u00A0USD total.",
+      "quote": "500 USD",
+      "verified": true,
+      "start": 10,
+      "end": 17,
+      "expectedSlice": "500\u00A0USD"
+    },
+    {
+      "name": "Devanagari match",
+      "text": "हमें एक नई वेबसाइट चाहिए।",
+      "quote": "नई वेबसाइट",
+      "verified": true,
+      "start": 8,
+      "end": 18,
+      "expectedSlice": "नई वेबसाइट"
+    },
+    {
+      "name": "punctuation question mark and dollar sign",
+      "text": "Can it cost $500? Let us know.",
+      "quote": "cost $500?",
+      "verified": true,
+      "start": 7,
+      "end": 17,
+      "expectedSlice": "cost $500?"
+    },
+    {
+      "name": "regex special characters",
+      "text": "Support a+b (v1.0) [beta] {test} /path -ok $5 ^1 *2 |3 \\x.",
+      "quote": "a+b (v1.0) [beta] {test} /path -ok $5 ^1 *2 |3 \\x",
+      "verified": true,
+      "start": 8,
+      "end": 57,
+      "expectedSlice": "a+b (v1.0) [beta] {test} /path -ok $5 ^1 *2 |3 \\x"
+    },
+    {
+      "name": "empty quote",
+      "text": "Build a website.",
+      "quote": "",
+      "verified": false
+    },
+    {
+      "name": "whitespace-only quote",
+      "text": "Build a website.",
+      "quote": "   \n\t\u00A0  ",
+      "verified": false
+    },
+    {
+      "name": "over 200 characters rejected even when present in text",
+      "text": "Start alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha end finish",
+      "quote": "alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha end",
+      "verified": false
+    },
+    {
+      "name": "site does not match inside website",
+      "text": "Build a website for us.",
+      "quote": "site",
+      "verified": false
+    },
+    {
+      "name": "repeated phrase returns first match",
+      "text": "Add login now, and add login later.",
+      "quote": "add login",
+      "verified": true,
+      "start": 0,
+      "end": 9,
+      "expectedSlice": "Add login"
+    },
+    {
+      "name": "made-up quote",
+      "text": "We need a mobile app for delivery.",
+      "quote": "desktop accounting software",
+      "verified": false
+    },
+    {
+      "name": "Devanagari partial word before vowel sign is rejected",
+      "text": "हमें कमाई करनी है।",
+      "quote": "कम",
+      "verified": false
+    },
+    {
+      "name": "emoji before the match",
+      "text": "🚀 Launch fast please.",
+      "quote": "Launch fast",
+      "verified": true,
+      "start": 3,
+      "end": 14,
+      "expectedSlice": "Launch fast"
+    },
+    {
+      "name": "non-string text is rejected",
+      "text": null,
+      "quote": "hello",
+      "verified": false
+    },
+    {
+      "name": "non-string quote is rejected",
+      "text": "hello world",
+      "quote": 123,
+      "verified": false
+    }
+  ]
+}
