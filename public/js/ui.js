@@ -3,9 +3,13 @@ import { EXAMPLE_REQUEST_TEXT, getFixtureResult } from "./fixtures.js";
 const MAX_LENGTH = 3000;
 const MAX_QUESTIONS = 5;
 const COPY_FEEDBACK_MS = 2000;
+const COOLDOWN_SECONDS = 10;
+const MOCK_ANALYZE_DELAY_MS = 400;
 
 let currentResult = null;
 let selectedItem = null;
+let isAnalyzing = false;
+let cooldownTimerId = null;
 const copyTimers = new WeakMap();
 
 const FIELD_LABELS = {
@@ -38,6 +42,7 @@ const dom = {
   form: document.getElementById("analyze-form"),
   input: document.getElementById("request-input"),
   charCounter: document.getElementById("char-counter"),
+  analyzeBtn: document.getElementById("analyze-btn"),
   exampleBtn: document.getElementById("example-btn"),
   statusBanner: document.getElementById("status-banner"),
   modeBanner: document.getElementById("mode-banner"),
@@ -881,7 +886,61 @@ function resolveSourceBadgeKey(result) {
   return "mock";
 }
 
+// Clear any active cooldown timer so duplicate timers never run.
+function clearCooldownTimer() {
+  if (cooldownTimerId !== null) {
+    clearInterval(cooldownTimerId);
+    cooldownTimerId = null;
+  }
+}
+
+// Toggle the loading state on the action buttons and results container.
+function setLoadingState(loading) {
+  isAnalyzing = loading;
+  if (loading) {
+    dom.analyzeBtn.disabled = true;
+    dom.exampleBtn.disabled = true;
+    dom.analyzeBtn.textContent = "Analyzing...";
+    dom.resultsContainer.setAttribute("aria-busy", "true");
+    return;
+  }
+  dom.exampleBtn.disabled = cooldownTimerId !== null;
+  dom.resultsContainer.removeAttribute("aria-busy");
+}
+
+// Keep Analyze and Try an example disabled for COOLDOWN_SECONDS with a live countdown.
+function startCooldown() {
+  clearCooldownTimer();
+  let remaining = COOLDOWN_SECONDS;
+  dom.analyzeBtn.disabled = true;
+  dom.exampleBtn.disabled = true;
+  dom.analyzeBtn.textContent = "Wait " + remaining + "s";
+
+  cooldownTimerId = setInterval(() => {
+    remaining -= 1;
+    if (remaining > 0) {
+      dom.analyzeBtn.textContent = "Wait " + remaining + "s";
+      return;
+    }
+    clearCooldownTimer();
+    dom.analyzeBtn.textContent = "Analyze";
+    dom.analyzeBtn.disabled = false;
+    dom.exampleBtn.disabled = false;
+  }, 1000);
+}
+
+// Small pause helper used only to preview loading state in ?mock=1 mode.
+function pauseForMock(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 async function runAnalyze(options) {
+  if (isAnalyzing || cooldownTimerId !== null) {
+    return;
+  }
+
   hideStatus();
   const rawValue = dom.input.value;
   const trimmed = rawValue.trim();
@@ -898,31 +957,49 @@ async function runAnalyze(options) {
     return;
   }
 
-  if (options.isMock) {
-    const fixture = getFixtureResult(options.previewMode);
-    const badgeKey = resolveSourceBadgeKey(fixture);
-    const isPreview = options.hasModeParam;
-    renderResult(fixture, badgeKey, isPreview);
+  setLoadingState(true);
+
+  try {
+    if (options.isMock) {
+      await pauseForMock(MOCK_ANALYZE_DELAY_MS);
+      const fixture = getFixtureResult(options.previewMode);
+      const badgeKey = resolveSourceBadgeKey(fixture);
+      const isPreview = options.hasModeParam;
+      renderResult(fixture, badgeKey, isPreview);
+      return;
+    }
+
+    // Non-mock path: dynamically load ./pipeline.js without calling fetch('/api/analyze') directly.
+    try {
+      const pipeline = await import("./pipeline.js");
+      if (typeof pipeline.analyze !== "function") {
+        showStatus("Pipeline not ready yet", "info");
+        return;
+      }
+      const result = await pipeline.analyze(trimmed);
+      if (!isValidContractB(result)) {
+        showStatus("Pipeline not ready yet", "info");
+        return;
+      }
+      const badgeKey = resolveSourceBadgeKey(result);
+      renderResult(result, badgeKey, false);
+    } catch (err) {
+      showStatus("Pipeline not ready yet", "info");
+    }
+  } finally {
+    setLoadingState(false);
+    startCooldown();
+  }
+}
+
+// Fill the textarea with the example request and run the standard analysis flow.
+function handleTryExample(options) {
+  if (isAnalyzing || cooldownTimerId !== null) {
     return;
   }
-
-  // Non-mock path: dynamically load ./pipeline.js without calling fetch('/api/analyze') directly.
-  try {
-    const pipeline = await import("./pipeline.js");
-    if (typeof pipeline.analyze !== "function") {
-      showStatus("Pipeline not ready yet", "info");
-      return;
-    }
-    const result = await pipeline.analyze(trimmed);
-    if (!isValidContractB(result)) {
-      showStatus("Pipeline not ready yet", "info");
-      return;
-    }
-    const badgeKey = resolveSourceBadgeKey(result);
-    renderResult(result, badgeKey, false);
-  } catch (err) {
-    showStatus("Pipeline not ready yet", "info");
-  }
+  dom.input.value = EXAMPLE_REQUEST_TEXT;
+  updateCharCounter();
+  runAnalyze(options);
 }
 
 function init() {
@@ -939,10 +1016,7 @@ function init() {
   });
 
   dom.exampleBtn.addEventListener("click", () => {
-    dom.input.value = EXAMPLE_REQUEST_TEXT;
-    updateCharCounter();
-    hideStatus();
-    dom.input.focus();
+    handleTryExample(options);
   });
 
   dom.form.addEventListener("submit", (event) => {
@@ -965,6 +1039,8 @@ function init() {
   dom.copyAllBtn.addEventListener("click", () => {
     handleCopyClick(dom.copyAllBtn, "Copy all", (res) => formatAllText(res));
   });
+
+  window.addEventListener("pagehide", clearCooldownTimer);
 
   // In ?mock=1, prefill the example and render immediately for quick visual verification.
   if (options.isMock) {

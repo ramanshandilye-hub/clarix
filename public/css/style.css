@@ -306,8 +306,20 @@ mark {
   transition: transform 0.08s ease, background-color 0.12s ease;
 }
 
-.btn:active {
+.btn:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+.btn:focus-visible,
+.btn-card-remove:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-primary {
@@ -316,7 +328,7 @@ mark {
   border-color: var(--ink);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background-color: #2E3444;
 }
 
@@ -326,7 +338,7 @@ mark {
   border-color: var(--ink);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background-color: var(--paper);
 }
 
@@ -338,7 +350,7 @@ mark {
   border-color: var(--line);
 }
 
-.btn-copy:hover {
+.btn-copy:hover:not(:disabled) {
   background-color: var(--surface);
   border-color: var(--ink);
 }
