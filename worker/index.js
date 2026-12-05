@@ -2,6 +2,8 @@
 // Step W1: GET /api/health and POST /api/analyze in MOCK mode.
 // IMPORTANT: this file never logs the user's pasted text.
 
+import { analyzeWithGemini } from "./gemini.js";
+
 const MAX_TEXT_LENGTH = 3000;
 
 // Small helper: send a JSON response that is never cached.
@@ -139,8 +141,12 @@ async function handleAnalyze(request, env) {
     return json(mockResult());
   }
 
-  // 4. Live mode (real Gemini) is built in step W2.
-  return errorResponse(502, "ai_failed", "Live AI is not built yet.");
+  // 4. Live mode: ask Gemini (code is in worker/gemini.js).
+  const result = await analyzeWithGemini(text, env);
+  if (!result.ok) {
+    return errorResponse(result.status, result.error, result.message);
+  }
+  return json({ ok: true, source: "gemini", items: result.items });
 }
 
 export default {

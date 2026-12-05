@@ -35,6 +35,11 @@ export const VAGUE_WORDS = [
   "badhiya",
   "sundar",
   "aasan",
+  "जल्दी",
+  "आधुनिक",
+  "अच्छा",
+  "अच्छी",
+  "सुंदर",
 ];
 
 export const FIELDS = [
