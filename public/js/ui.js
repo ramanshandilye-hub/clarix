@@ -904,15 +904,16 @@ function setLoadingState(loading) {
     dom.resultsContainer.setAttribute("aria-busy", "true");
     return;
   }
-  dom.exampleBtn.disabled = false;
+  dom.exampleBtn.disabled = cooldownTimerId !== null;
   dom.resultsContainer.removeAttribute("aria-busy");
 }
 
-// Keep Analyze disabled for COOLDOWN_SECONDS with a live second countdown.
+// Keep Analyze and Try an example disabled for COOLDOWN_SECONDS with a live countdown.
 function startCooldown() {
   clearCooldownTimer();
   let remaining = COOLDOWN_SECONDS;
   dom.analyzeBtn.disabled = true;
+  dom.exampleBtn.disabled = true;
   dom.analyzeBtn.textContent = "Wait " + remaining + "s";
 
   cooldownTimerId = setInterval(() => {
@@ -924,6 +925,7 @@ function startCooldown() {
     clearCooldownTimer();
     dom.analyzeBtn.textContent = "Analyze";
     dom.analyzeBtn.disabled = false;
+    dom.exampleBtn.disabled = false;
   }, 1000);
 }
 
@@ -990,6 +992,16 @@ async function runAnalyze(options) {
   }
 }
 
+// Fill the textarea with the example request and run the standard analysis flow.
+function handleTryExample(options) {
+  if (isAnalyzing || cooldownTimerId !== null) {
+    return;
+  }
+  dom.input.value = EXAMPLE_REQUEST_TEXT;
+  updateCharCounter();
+  runAnalyze(options);
+}
+
 function init() {
   const options = getQueryOptions();
   updateCharCounter();
@@ -1004,10 +1016,7 @@ function init() {
   });
 
   dom.exampleBtn.addEventListener("click", () => {
-    dom.input.value = EXAMPLE_REQUEST_TEXT;
-    updateCharCounter();
-    hideStatus();
-    dom.input.focus();
+    handleTryExample(options);
   });
 
   dom.form.addEventListener("submit", (event) => {
