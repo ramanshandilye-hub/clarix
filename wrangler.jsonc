@@ -10,7 +10,7 @@
   },
   "vars": {
     // Check the exact model name in Google AI Studio before Phase 4
-    "GEMINI_MODEL": "gemini-3.8-flash",
+    "GEMINI_MODEL": "gemini-3.6-flash",
     "MOCK_MODE": "true"
   }
 }

@@ -52,3 +52,19 @@ The Worker never logs the request text.
     }
 
 "unchecked" is used ONLY in fallback mode: we did not check, so we do not say missing.
+
+## Contract B addition: apiSource (added 6 Dec)
+
+result.apiSource is "gemini" or "mock". It is copied from the Worker's `source` field.
+It is set only when result.mode is "ai". UI badge rule:
+- mode "ai" + apiSource "gemini" = "Live AI"
+- mode "ai" + apiSource "mock" = "Mock data"
+- mode "fallback" or "sample" = their own badges
+The UI must never read /api/health to decide the badge.
+
+## Worker model chain (added 6 Dec)
+
+Free Gemini quota is per model (gemini-3.6-flash is only 20 requests per day).
+The Worker tries GEMINI_MODEL first, then gemini-3.5-flash-lite, gemini-3.1-flash-lite and
+gemini-3.8-flash. One attempt per model, 8 second timeout each. No new attempt starts after 20 seconds.
+Only if every model fails does the browser show fallback mode.
