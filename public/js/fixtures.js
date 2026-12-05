@@ -203,14 +203,94 @@ function buildStandardChecklist() {
   ];
 }
 
-function buildStandardQuestions() {
-  return [
-    { field: "pages", text: "Which pages do you need (for example Home, Shop, Contact)?" },
-    { field: "features", text: "Do you need online payments, a contact form, or login?" },
-    { field: "deadline", text: "By which date do you need the website live?" },
-    { field: "budget", text: "What is your budget range?" },
-    { field: "content", text: "Will you provide the text and product photos?" },
-  ];
+const MAX_QUESTIONS = 5;
+
+const MISSING_FIELD_ORDER = [
+  "budget",
+  "deadline",
+  "pages",
+  "features",
+  "content",
+  "definition_of_done",
+  "project_type",
+];
+
+const DEFAULT_FIELD_QUESTIONS = {
+  budget: "What is your budget range?",
+  deadline: "By which date do you need the website live?",
+  pages: "Which pages do you need (for example Home, Shop, Contact)?",
+  features: "Do you need online payments, a contact form, or login?",
+  content: "Will you provide the text and product photos?",
+  definition_of_done: "How will you decide the website is finished and ready to launch?",
+  project_type: "What type of project do you need built?",
+};
+
+// Collect fields marked needs_review so we never ask questions for them.
+function collectNeedsReviewFields(items, fieldStatus) {
+  const blocked = new Set();
+  for (const [field, status] of Object.entries(fieldStatus || {})) {
+    if (status === "needs_review") {
+      blocked.add(field);
+    }
+  }
+  for (const item of items || []) {
+    if (item.status === "needs_review" && item.field) {
+      blocked.add(item.field);
+    }
+  }
+  return blocked;
+}
+
+// Pick the item's question for a field, or fall back to a default question.
+function getQuestionTextForMissingField(items, field) {
+  for (const item of items || []) {
+    if (item.field === field && item.status !== "needs_review" && item.question) {
+      return item.question;
+    }
+  }
+  return DEFAULT_FIELD_QUESTIONS[field] || "";
+}
+
+// Build max 5 questions (one per field): missing fields first, then unclear items in text order.
+function buildStandardQuestions(items, fieldStatus) {
+  const questions = [];
+  const usedFields = new Set();
+  const reviewFields = collectNeedsReviewFields(items, fieldStatus);
+
+  for (const field of MISSING_FIELD_ORDER) {
+    if (questions.length >= MAX_QUESTIONS) {
+      break;
+    }
+    if (fieldStatus[field] !== "missing" || reviewFields.has(field) || usedFields.has(field)) {
+      continue;
+    }
+    const text = getQuestionTextForMissingField(items, field);
+    if (text) {
+      questions.push({ field, text });
+      usedFields.add(field);
+    }
+  }
+
+  const unclearItems = (items || [])
+    .filter((item) => item.status === "unclear" && item.field && item.question)
+    .sort((a, b) => {
+      const posA = typeof a.start === "number" && a.start >= 0 ? a.start : Infinity;
+      const posB = typeof b.start === "number" && b.start >= 0 ? b.start : Infinity;
+      return posA - posB;
+    });
+
+  for (const item of unclearItems) {
+    if (questions.length >= MAX_QUESTIONS) {
+      break;
+    }
+    if (reviewFields.has(item.field) || usedFields.has(item.field)) {
+      continue;
+    }
+    questions.push({ field: item.field, text: item.question });
+    usedFields.add(item.field);
+  }
+
+  return questions;
 }
 
 function buildStandardFieldStatus() {
@@ -260,9 +340,8 @@ function buildFallbackResult() {
       { text: "Deadline (to be confirmed)", state: "to_be_confirmed" },
       { text: "Definition of done (to be confirmed)", state: "to_be_confirmed" },
     ],
-    questions: [
-      { field: "other", text: "AI extraction was unavailable. Can you clarify scope, pages, budget, and deadline?" },
-    ],
+    // Fallback mode has no items and all fields are unchecked, so no questions are asked.
+    questions: [],
   };
 }
 
@@ -276,15 +355,24 @@ export function getFixtureResult(previewMode) {
   }
 
   const resolvedMode = previewMode === "sample" ? "sample" : "ai";
+  const items = buildStandardItems();
+  const fieldStatus = buildStandardFieldStatus();
 
-  return {
+  const result = {
     originalText: EXAMPLE_REQUEST_TEXT,
     mode: resolvedMode,
-    items: buildStandardItems(),
+    items,
     vagueFlags: buildStandardVagueFlags(),
-    fieldStatus: buildStandardFieldStatus(),
+    fieldStatus,
     brief: buildStandardBrief(),
     checklist: buildStandardChecklist(),
-    questions: buildStandardQuestions(),
+    questions: buildStandardQuestions(items, fieldStatus),
   };
+
+  // Add apiSource only for mode "ai"; sample and fallback do not need it.
+  if (resolvedMode === "ai") {
+    result.apiSource = "mock";
+  }
+
+  return result;
 }

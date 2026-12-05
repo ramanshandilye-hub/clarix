@@ -75,8 +75,9 @@ function getQueryOptions() {
   const isMock = params.get("mock") === "1";
   const rawMode = params.get("mode");
   const allowedModes = ["ai", "sample", "fallback"];
+  const hasModeParam = params.has("mode") && rawMode !== "";
   const previewMode = isMock && allowedModes.includes(rawMode) ? rawMode : null;
-  return { isMock, previewMode };
+  return { isMock, previewMode, hasModeParam };
 }
 
 function clearElement(element) {
@@ -832,31 +833,21 @@ function renderResult(result, badgeKey, isPreview) {
   dom.resultsContainer.hidden = false;
 }
 
-function resolveBadgeForMock(previewMode) {
-  if (previewMode === "sample") {
-    return { badgeKey: "sample", isPreview: true };
+// Resolve the source badge key from mode and apiSource; never default to Live AI.
+function resolveSourceBadgeKey(result) {
+  if (!result) {
+    return "mock";
   }
-  if (previewMode === "fallback") {
-    return { badgeKey: "fallback", isPreview: true };
-  }
-  if (previewMode === "ai") {
-    // Never show "Live AI" for fixture data.
-    return { badgeKey: "mock", isPreview: true };
-  }
-  return { badgeKey: "mock", isPreview: false };
-}
-
-function resolveBadgeForPipeline(result) {
   if (result.mode === "fallback") {
-    return { badgeKey: "fallback", isPreview: false };
+    return "fallback";
   }
   if (result.mode === "sample") {
-    return { badgeKey: "sample", isPreview: false };
+    return "sample";
   }
-  if (result.apiSource === "mock") {
-    return { badgeKey: "mock", isPreview: false };
+  if (result.mode === "ai" && result.apiSource === "gemini") {
+    return "live";
   }
-  return { badgeKey: "live", isPreview: false };
+  return "mock";
 }
 
 async function runAnalyze(options) {
@@ -877,7 +868,8 @@ async function runAnalyze(options) {
 
   if (options.isMock) {
     const fixture = getFixtureResult(options.previewMode);
-    const { badgeKey, isPreview } = resolveBadgeForMock(options.previewMode);
+    const badgeKey = resolveSourceBadgeKey(fixture);
+    const isPreview = options.hasModeParam;
     renderResult(fixture, badgeKey, isPreview);
     return;
   }
@@ -894,8 +886,8 @@ async function runAnalyze(options) {
       showStatus("Pipeline not ready yet", "info");
       return;
     }
-    const { badgeKey, isPreview } = resolveBadgeForPipeline(result);
-    renderResult(result, badgeKey, isPreview);
+    const badgeKey = resolveSourceBadgeKey(result);
+    renderResult(result, badgeKey, false);
   } catch (err) {
     showStatus("Pipeline not ready yet", "info");
   }
@@ -943,7 +935,8 @@ function init() {
     dom.input.value = EXAMPLE_REQUEST_TEXT;
     updateCharCounter();
     const fixture = getFixtureResult(options.previewMode);
-    const { badgeKey, isPreview } = resolveBadgeForMock(options.previewMode);
+    const badgeKey = resolveSourceBadgeKey(fixture);
+    const isPreview = options.hasModeParam;
     renderResult(fixture, badgeKey, isPreview);
   }
 }
