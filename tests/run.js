@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { verifyQuote } from "../public/js/verify.js";
-import { scanVagueWords } from "../public/js/rules.js";
+import { scanVagueWords, FIELDS } from "../public/js/rules.js";
 import { buildBrief } from "../public/js/brief.js";
 import { pickQuestions } from "../public/js/questions.js";
+import { buildResultFromAi } from "../public/js/pipeline.js";
 
 const casesUrl = new URL("./cases.json", import.meta.url);
 const casesData = JSON.parse(readFileSync(casesUrl, "utf8"));
@@ -218,11 +219,252 @@ for (const testCase of casesData.pickQuestions) {
   }
 }
 
+// 5. Run pipeline cases.
+const expectedFieldNames = FIELDS.map((entry) => entry.field);
+
+function checkPipelineCase(testCase) {
+  const beforeRawItems = JSON.stringify(testCase.rawItems);
+  const result = buildResultFromAi(testCase.text, testCase.rawItems, testCase.apiSource);
+
+  if (JSON.stringify(testCase.rawItems) !== beforeRawItems) {
+    return { ok: false, detail: "rawItems input was mutated" };
+  }
+
+  const checks = testCase.checks;
+
+  if (checks.aiItem) {
+    const aiMatch = result.items.find(
+      (item) => item.source === "ai" && item.field === checks.aiItem.field
+    );
+    if (!aiMatch) {
+      return {
+        ok: false,
+        detail: `missing ai item for field ${checks.aiItem.field}`,
+      };
+    }
+    for (const [key, expectedVal] of Object.entries(checks.aiItem)) {
+      if (aiMatch[key] !== expectedVal) {
+        return {
+          ok: false,
+          detail: `aiItem.${key}: expected=${JSON.stringify(expectedVal)} actual=${JSON.stringify(aiMatch[key])}`,
+        };
+      }
+    }
+  }
+
+  if (checks.fieldStatus) {
+    for (const [field, expectedStatus] of Object.entries(checks.fieldStatus)) {
+      if (result.fieldStatus[field] !== expectedStatus) {
+        return {
+          ok: false,
+          detail: `fieldStatus.${field}: expected=${JSON.stringify(expectedStatus)} actual=${JSON.stringify(result.fieldStatus[field])}`,
+        };
+      }
+    }
+  }
+
+  if (Array.isArray(checks.notInBriefLabels)) {
+    const builtBrief = buildBrief(result.items, result.fieldStatus);
+    for (const forbidden of checks.notInBriefLabels) {
+      const inResultBrief = result.brief.lines.some((line) => line.text === forbidden);
+      const inBuiltBrief = builtBrief.lines.some((line) => line.text === forbidden);
+      if (inResultBrief || inBuiltBrief) {
+        return {
+          ok: false,
+          detail: `forbidden label ${JSON.stringify(forbidden)} appeared in brief`,
+        };
+      }
+    }
+  }
+
+  if (checks.noMissingForField) {
+    const hasMissing = result.items.some(
+      (item) => item.field === checks.noMissingForField && item.status === "missing"
+    );
+    if (hasMissing) {
+      return {
+        ok: false,
+        detail: `unexpected missing item for field ${checks.noMissingForField}`,
+      };
+    }
+  }
+
+  if (checks.sameRangeCount) {
+    const { start, end, count } = checks.sameRangeCount;
+    const matching = result.items.filter(
+      (item) => item.source === "ai" && item.start === start && item.end === end
+    );
+    if (matching.length !== count) {
+      return {
+        ok: false,
+        detail: `range ${start}:${end} AI item count: expected=${count} actual=${matching.length}`,
+      };
+    }
+  }
+
+  if (Array.isArray(checks.inBriefLines)) {
+    for (const expectedLine of checks.inBriefLines) {
+      const found = result.brief.lines.some(
+        (line) =>
+          line.field === expectedLine.field &&
+          line.text === expectedLine.text &&
+          line.state === expectedLine.state
+      );
+      if (!found) {
+        return {
+          ok: false,
+          detail: `expected brief line missing: ${JSON.stringify(expectedLine)}`,
+        };
+      }
+    }
+  }
+
+  if (Array.isArray(checks.ruleItemsPresent)) {
+    for (const expectedRule of checks.ruleItemsPresent) {
+      const found = result.items.some(
+        (item) =>
+          item.source === "rule" &&
+          item.field === expectedRule.field &&
+          item.label === expectedRule.label &&
+          item.status === expectedRule.status &&
+          item.start === expectedRule.start &&
+          item.end === expectedRule.end
+      );
+      if (!found) {
+        return {
+          ok: false,
+          detail: `expected rule item missing: ${JSON.stringify(expectedRule)}`,
+        };
+      }
+    }
+  }
+
+  if (checks.hasAllSevenFields) {
+    const hasAllStatus = expectedFieldNames.every((name) =>
+      Object.prototype.hasOwnProperty.call(result.fieldStatus, name)
+    );
+    const hasAllBriefLines = expectedFieldNames.every((name) =>
+      result.brief.lines.some((line) => line.field === name)
+    );
+    if (!hasAllStatus || !hasAllBriefLines) {
+      return {
+        ok: false,
+        detail: `missing 7 fields (fieldStatus=${hasAllStatus}, briefLines=${hasAllBriefLines})`,
+      };
+    }
+  }
+
+  if (Array.isArray(checks.aiItems)) {
+    for (const expectedAi of checks.aiItems) {
+      const aiMatch = result.items.find(
+        (item) => item.source === "ai" && item.field === expectedAi.field
+      );
+      if (!aiMatch) {
+        return {
+          ok: false,
+          detail: `missing ai item for field ${expectedAi.field}`,
+        };
+      }
+      for (const [key, expectedVal] of Object.entries(expectedAi)) {
+        if (aiMatch[key] !== expectedVal) {
+          return {
+            ok: false,
+            detail: `${expectedAi.field}.${key}: expected=${JSON.stringify(expectedVal)} actual=${JSON.stringify(aiMatch[key])}`,
+          };
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(checks.fieldsNotMissing)) {
+    for (const field of checks.fieldsNotMissing) {
+      if (result.fieldStatus[field] === "missing") {
+        return {
+          ok: false,
+          detail: `fieldStatus.${field} unexpectedly "missing"`,
+        };
+      }
+    }
+  }
+
+  if (checks.differentFieldsSameRange) {
+    const { fields, quote } = checks.differentFieldsSameRange;
+    const foundItems = fields.map((field) =>
+      result.items.find((item) => item.source === "ai" && item.field === field)
+    );
+    if (foundItems.some((item) => !item)) {
+      return {
+        ok: false,
+        detail: `expected both AI items (${fields.join(", ")}) in result.items`,
+      };
+    }
+
+    const activeItems = foundItems.filter(
+      (item) => item.status === "confirmed" || item.status === "unclear"
+    );
+    const reviewItems = foundItems.filter((item) => item.status === "needs_review");
+    if (activeItems.length !== 1 || reviewItems.length !== 1) {
+      return {
+        ok: false,
+        detail: `expected 1 active (confirmed/unclear) and 1 needs_review, got statuses=${JSON.stringify(foundItems.map((i) => i.status))}`,
+      };
+    }
+
+    const reviewItem = reviewItems[0];
+    if (reviewItem.quote !== quote || reviewItem.quoteVerified !== true) {
+      return {
+        ok: false,
+        detail: `needs_review item quote/quoteVerified mismatch: quote=${JSON.stringify(reviewItem.quote)} quoteVerified=${reviewItem.quoteVerified}`,
+      };
+    }
+
+    for (const field of fields) {
+      if (result.fieldStatus[field] === "missing") {
+        return {
+          ok: false,
+          detail: `fieldStatus.${field} unexpectedly "missing"`,
+        };
+      }
+    }
+
+    const builtBrief = buildBrief(result.items, result.fieldStatus);
+    const inResultBrief = result.brief.lines.some((line) => line.text === reviewItem.label);
+    const inBuiltBrief = builtBrief.lines.some((line) => line.text === reviewItem.label);
+    if (inResultBrief || inBuiltBrief) {
+      return {
+        ok: false,
+        detail: `needs_review label ${JSON.stringify(reviewItem.label)} appeared in brief`,
+      };
+    }
+  }
+
+  return { ok: true, detail: "all checks matched" };
+}
+
+for (const testCase of casesData.pipeline) {
+  try {
+    const outcome = checkPipelineCase(testCase);
+    if (outcome.ok) {
+      passed += 1;
+      console.log(`PASS [pipeline]: ${testCase.name} | expected=pass actual=${outcome.detail}`);
+    } else {
+      failed += 1;
+      console.log(`FAIL [pipeline]: ${testCase.name} | expected=pass actual=${outcome.detail}`);
+    }
+  } catch (error) {
+    failed += 1;
+    console.log(
+      `FAIL [pipeline]: ${testCase.name} | expected=no crash actual=threw ${error.name}: ${error.message}`
+    );
+  }
+}
+
 const total =
   casesData.verifyQuote.length +
   casesData.scanVagueWords.length +
   casesData.buildBrief.length +
-  casesData.pickQuestions.length;
+  casesData.pickQuestions.length +
+  casesData.pipeline.length;
 console.log(`\nSummary: ${passed} passed, ${failed} failed, ${total} total`);
 
 if (failed > 0) {
