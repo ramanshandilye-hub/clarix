@@ -3,9 +3,13 @@
 // IMPORTANT: this file never logs the user's text or the model's answer.
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 8000;
 const MAX_QUOTE_LENGTH = 200;
 const MAX_ITEMS = 30;
+// If the main model is out of quota or slow, try these in order. Each model has its own free quota.
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+// Do not START a new attempt after this many ms, so one click never waits too long.
+const START_NEW_ATTEMPT_BEFORE_MS = 20000;
 
 const ALLOWED_FIELDS = [
   "project_type", "pages", "features", "content",
@@ -56,8 +60,8 @@ function failure(status, error, message) {
 }
 
 // One call to Gemini. Returns {kind: "ok", answer} or {kind: "quota" | "fatal" | "error" | "bad_json"}.
-async function callGeminiOnce(text, env) {
-  const url = GEMINI_BASE + encodeURIComponent(env.GEMINI_MODEL) + ":generateContent";
+async function callGeminiOnce(text, env, model) {
+  const url = GEMINI_BASE + encodeURIComponent(model) + ":generateContent";
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
     contents: [
@@ -162,32 +166,40 @@ function parseItems(answer) {
 }
 
 // Main entry: returns {ok: true, items} or {ok: false, status, error, message}.
+// Tries the main model first, then the fallback models. One attempt per model.
 export async function analyzeWithGemini(text, env) {
   if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
     return failure(502, "ai_failed", "AI is not configured on the server.");
   }
 
-  let lastKind = "error";
-  // Up to 2 tries: the first call plus one retry.
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const result = await callGeminiOnce(text, env);
+  const models = [env.GEMINI_MODEL, ...FALLBACK_MODELS.filter((m) => m !== env.GEMINI_MODEL)];
+  const startedAt = Date.now();
+  let quotaCount = 0;
+  let tried = 0;
+  let sawBadJson = false;
 
-    if (result.kind === "quota") {
-      return failure(429, "rate_limited", "AI quota is used up for now. Please try again later.");
-    }
-    if (result.kind === "fatal") {
-      return failure(502, "ai_failed", "AI request was rejected by the AI service.");
-    }
+  for (const model of models) {
+    if (tried > 0 && Date.now() - startedAt > START_NEW_ATTEMPT_BEFORE_MS) break;
+    tried += 1;
+    const result = await callGeminiOnce(text, env, model);
+
     if (result.kind === "ok") {
       const items = parseItems(result.answer);
-      if (items) return { ok: true, items };
-      lastKind = "bad_json";
-    } else {
-      lastKind = result.kind;
+      if (items) {
+        console.log("Gemini model used:", model);
+        return { ok: true, items };
+      }
+      sawBadJson = true;
+    } else if (result.kind === "quota") {
+      quotaCount += 1;
     }
+    // quota, timeout, 5xx, rejected model or bad JSON: go to the next model.
   }
 
-  if (lastKind === "bad_json") {
+  if (tried > 0 && quotaCount === tried) {
+    return failure(429, "rate_limited", "AI quota is used up for now. Please try again later.");
+  }
+  if (sawBadJson) {
     return failure(502, "bad_json", "AI returned an answer we could not use.");
   }
   return failure(502, "ai_failed", "AI analysis is unavailable right now.");
