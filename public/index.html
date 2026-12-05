@@ -37,7 +37,6 @@
             class="lined-textarea"
             name="request"
             rows="11"
-            maxlength="3000"
             placeholder="Paste the client's email, chat message, or brief notes here..."
           ></textarea>
         </div>
@@ -72,6 +71,8 @@
         <p class="empty-title">No brief analysed yet.</p>
         <p class="empty-body">Paste a client request on the left or click <strong>Try an example</strong>, then select <strong>Analyze</strong> to sort verified facts from gaps.</p>
       </div>
+
+      <div id="mode-banner" class="mode-banner" role="status" aria-live="polite" hidden></div>
 
       <div id="results-container" class="results-container" hidden>
         <section id="field-status-section" class="result-section" aria-labelledby="field-status-heading">

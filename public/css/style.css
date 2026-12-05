@@ -420,6 +420,28 @@ mark {
   color: var(--muted);
 }
 
+.mode-banner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.mode-banner--fallback {
+  border-color: var(--missing);
+  color: var(--missing);
+}
+
+.mode-banner--sample {
+  border-color: var(--unclear);
+  background-color: #FDF7DF;
+  color: var(--unclear-text);
+}
+
 .results-container {
   display: flex;
   flex-direction: column;
@@ -818,6 +840,11 @@ mark {
 .question-item {
   padding-left: 0.25rem;
   font-size: 0.94rem;
+}
+
+.questions-list .section-empty {
+  list-style: none;
+  margin-left: -1.35rem;
 }
 
 .question-row {

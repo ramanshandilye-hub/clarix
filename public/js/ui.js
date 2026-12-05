@@ -24,7 +24,7 @@ const STATUS_META = {
   unclear: { icon: "?", label: "Unclear" },
   missing: { icon: "!", label: "Missing" },
   needs_review: { icon: "\u2691", label: "Needs review" },
-  unchecked: { icon: "\u2014", label: "Unchecked" },
+  unchecked: { icon: "\u2014", label: "Needs your review" },
 };
 
 const SOURCE_BADGES = {
@@ -40,6 +40,7 @@ const dom = {
   charCounter: document.getElementById("char-counter"),
   exampleBtn: document.getElementById("example-btn"),
   statusBanner: document.getElementById("status-banner"),
+  modeBanner: document.getElementById("mode-banner"),
   sourceBadgeWrap: document.getElementById("source-badge-wrap"),
   sourceBadge: document.getElementById("source-badge"),
   previewTag: document.getElementById("preview-tag"),
@@ -110,6 +111,25 @@ function showStatus(message, tone = "info") {
 function hideStatus() {
   dom.statusBanner.textContent = "";
   dom.statusBanner.hidden = true;
+}
+
+// Show a banner above results for fallback or sample mode; hide it for ai mode.
+function renderModeBanner(mode) {
+  if (mode === "fallback") {
+    dom.modeBanner.textContent = "AI is busy, showing rule-based check. Try again in a minute.";
+    dom.modeBanner.className = "mode-banner mode-banner--fallback";
+    dom.modeBanner.hidden = false;
+    return;
+  }
+  if (mode === "sample") {
+    dom.modeBanner.textContent = "Sample result (saved example), not live AI output";
+    dom.modeBanner.className = "mode-banner mode-banner--sample";
+    dom.modeBanner.hidden = false;
+    return;
+  }
+  dom.modeBanner.textContent = "";
+  dom.modeBanner.className = "mode-banner";
+  dom.modeBanner.hidden = true;
 }
 
 // Render one of the four distinct source badges; never show "Live AI" for fixture data.
@@ -279,9 +299,17 @@ function createStatusStamp(status) {
 function renderFieldStatus(fieldStatus, mode) {
   clearElement(dom.fieldStatusList);
   dom.fieldStatusNote.textContent =
-    mode === "fallback" ? "Fallback mode: fields marked Unchecked" : "";
+    mode === "fallback" ? "Rule-based check only: all fields need your review" : "";
 
   const entries = Object.entries(fieldStatus || {});
+  if (entries.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "section-empty";
+    empty.textContent = "No coverage fields available.";
+    dom.fieldStatusList.appendChild(empty);
+    return;
+  }
+
   for (const [field, status] of entries) {
     const li = document.createElement("li");
     li.className = "field-status-item";
@@ -500,9 +528,10 @@ function buildMarkedSentence(sentence, quote) {
 
 function renderVagueFlags(vagueFlags) {
   clearElement(dom.listVague);
-  dom.countVague.textContent = String(vagueFlags.length);
+  const flags = Array.isArray(vagueFlags) ? vagueFlags : [];
+  dom.countVague.textContent = String(flags.length);
 
-  if (vagueFlags.length === 0) {
+  if (flags.length === 0) {
     const empty = document.createElement("p");
     empty.className = "section-empty";
     empty.textContent = "No vague-word flags found.";
@@ -510,7 +539,7 @@ function renderVagueFlags(vagueFlags) {
     return;
   }
 
-  for (const flag of vagueFlags) {
+  for (const flag of flags) {
     const card = document.createElement("article");
     card.className = "item-card item-card--vague";
 
@@ -627,7 +656,7 @@ function renderQuestions(questions) {
   if (limited.length === 0) {
     const li = document.createElement("li");
     li.className = "section-empty";
-    li.textContent = "No follow-up questions suggested.";
+    li.textContent = "No questions yet.";
     dom.listQuestions.appendChild(li);
     return;
   }
@@ -779,6 +808,7 @@ async function handleCopyClick(button, originalLabel, buildTextFn) {
 
 // Group and render the four item buckets and their counters.
 function renderItemBuckets(items) {
+  const list = Array.isArray(items) ? items : [];
   const grouped = {
     confirmed: [],
     unclear: [],
@@ -786,7 +816,7 @@ function renderItemBuckets(items) {
     needs_review: [],
   };
 
-  for (const item of items) {
+  for (const item of list) {
     if (grouped[item.status]) {
       grouped[item.status].push(item);
     } else {
@@ -820,6 +850,7 @@ function renderResult(result, badgeKey, isPreview) {
   selectedItem = null;
 
   renderSourceBadge(badgeKey, isPreview);
+  renderModeBanner(result.mode);
   renderHighlightedOriginal(result.originalText, result.items, result.vagueFlags);
   renderFieldStatus(result.fieldStatus, result.mode);
   renderItemBuckets(result.items);
@@ -852,7 +883,8 @@ function resolveSourceBadgeKey(result) {
 
 async function runAnalyze(options) {
   hideStatus();
-  const trimmed = dom.input.value.trim();
+  const rawValue = dom.input.value;
+  const trimmed = rawValue.trim();
 
   if (trimmed.length === 0) {
     showStatus("Please paste a client request first.", "warning");
@@ -860,8 +892,8 @@ async function runAnalyze(options) {
     return;
   }
 
-  if (trimmed.length > MAX_LENGTH) {
-    showStatus("Request must be 3000 characters or fewer.", "error");
+  if (rawValue.length > MAX_LENGTH) {
+    showStatus("Request is longer than 3000 characters. Please shorten it.", "error");
     dom.input.focus();
     return;
   }
@@ -899,7 +931,11 @@ function init() {
 
   dom.input.addEventListener("input", () => {
     updateCharCounter();
-    hideStatus();
+    if (dom.input.value.length > MAX_LENGTH) {
+      showStatus("Request is longer than 3000 characters. Please shorten it.", "error");
+    } else {
+      hideStatus();
+    }
   });
 
   dom.exampleBtn.addEventListener("click", () => {
