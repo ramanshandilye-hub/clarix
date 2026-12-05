@@ -63,8 +63,9 @@
     </section>
 
     <section class="pane pane-right" aria-labelledby="results-heading">
-      <div class="pane-header">
+      <div class="pane-header pane-header--split">
         <h2 id="results-heading">Editorial review</h2>
+        <button type="button" id="copy-all-btn" class="btn btn-copy" hidden>Copy all</button>
       </div>
 
       <div id="empty-state" class="empty-state">
@@ -123,24 +124,33 @@
 
         <section class="result-section" aria-labelledby="brief-heading">
           <div class="section-head">
-            <h3 id="brief-heading">Brief</h3>
-            <span class="section-note">Confirmed facts only; edits change wording only</span>
+            <div class="section-title-group">
+              <h3 id="brief-heading">Brief</h3>
+              <span class="section-note">Confirmed facts only; edits change wording only</span>
+            </div>
+            <button type="button" id="copy-brief-btn" class="btn btn-copy">Copy brief</button>
           </div>
           <div id="list-brief" class="editor-list"></div>
         </section>
 
         <section class="result-section" aria-labelledby="checklist-heading">
           <div class="section-head">
-            <h3 id="checklist-heading">Deliverables checklist</h3>
-            <span class="section-note">Confirmed items only; others stay To be confirmed</span>
+            <div class="section-title-group">
+              <h3 id="checklist-heading">Deliverables checklist</h3>
+              <span class="section-note">Confirmed items only; others stay To be confirmed</span>
+            </div>
+            <button type="button" id="copy-checklist-btn" class="btn btn-copy">Copy checklist</button>
           </div>
           <div id="list-checklist" class="editor-list"></div>
         </section>
 
         <section class="result-section" aria-labelledby="questions-heading">
           <div class="section-head">
-            <h3 id="questions-heading">Questions</h3>
-            <span id="count-questions" class="count-pill">0</span>
+            <div class="section-title-group">
+              <h3 id="questions-heading">Questions</h3>
+              <span id="count-questions" class="count-pill">0</span>
+            </div>
+            <button type="button" id="copy-questions-btn" class="btn btn-copy">Copy questions</button>
           </div>
           <ol id="list-questions" class="questions-list"></ol>
         </section>
