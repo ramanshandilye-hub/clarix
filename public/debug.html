@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClariX debug (dev tool)</title>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 1rem auto; padding: 0 1rem; }
+    textarea { width: 100%; height: 8rem; box-sizing: border-box; }
+    pre { background: #f4f4f4; padding: 0.75rem; overflow: auto; white-space: pre-wrap; }
+    button { padding: 0.5rem 1rem; margin-right: 0.5rem; }
+  </style>
+</head>
+<body>
+  <h1>ClariX debug page</h1>
+  <p>Dev tool only. Shows the raw API response.</p>
+
+  <textarea id="text">Build a modern website quickly for my clothing business.</textarea>
+  <p>
+    <button id="analyzeBtn">Analyze</button>
+    <button id="healthBtn">Health</button>
+    <span id="count"></span>
+  </p>
+
+  <h3>HTTP status</h3>
+  <pre id="status">-</pre>
+  <h3>Raw response</h3>
+  <pre id="output">-</pre>
+
+  <script>
+    const textBox = document.getElementById("text");
+    const statusBox = document.getElementById("status");
+    const outputBox = document.getElementById("output");
+    const countBox = document.getElementById("count");
+
+    // Show how many characters are typed (limit is 3000).
+    function updateCount() {
+      countBox.textContent = textBox.value.length + " / 3000";
+    }
+    textBox.addEventListener("input", updateCount);
+    updateCount();
+
+    // Show a response: status line + pretty JSON (as plain text, never HTML).
+    async function show(response) {
+      statusBox.textContent = response.status + " " + response.statusText;
+      const raw = await response.text();
+      try {
+        outputBox.textContent = JSON.stringify(JSON.parse(raw), null, 2);
+      } catch (err) {
+        outputBox.textContent = raw;
+      }
+    }
+
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
+      outputBox.textContent = "Loading...";
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: textBox.value }),
+        });
+        await show(response);
+      } catch (err) {
+        statusBox.textContent = "network error";
+        outputBox.textContent = String(err);
+      }
+    });
+
+    document.getElementById("healthBtn").addEventListener("click", async () => {
+      try {
+        await show(await fetch("/api/health"));
+      } catch (err) {
+        statusBox.textContent = "network error";
+        outputBox.textContent = String(err);
+      }
+    });
+  </script>
+</body>
+</html>
