@@ -138,5 +138,114 @@
       "quote": 123,
       "verified": false
     }
+  ],
+  "scanVagueWords": [
+    {
+      "name": "basic single vague word",
+      "text": "We need a modern website for our bakery.",
+      "expected": [
+        { "word": "modern", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "negation within 3 words (not, no, never, without)",
+      "text": "We want no generic clutter, never too fast, without cheap tricks, and do not make it simple.",
+      "expected": [
+        { "word": "fast", "negationWarning": true },
+        { "word": "simple", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "negation exactly 3 words before the match",
+      "text": "We do not want a modern website.",
+      "expected": [
+        { "word": "modern", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "negation 4 words before the match is false",
+      "text": "We do not really want a modern website.",
+      "expected": [
+        { "word": "modern", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "negation with curly apostrophe and punctuation around words",
+      "text": "Please (don\u2019t!) make it clean.",
+      "expected": [
+        { "word": "clean", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "negation in previous sentence does not trigger warning",
+      "text": "Do not rush the launch. Keep the layout minimal.",
+      "expected": [
+        { "word": "minimal", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "multi-word phrases with extra spaces",
+      "text": "Include   all   the   necessary   features  and   similar   to  Zomato.",
+      "expected": [
+        { "word": "all the necessary features", "negationWarning": false },
+        { "word": "similar to", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "partial words rejected (cleaning, breakfast)",
+      "text": "We offer house cleaning and breakfast delivery every morning.",
+      "expected": []
+    },
+    {
+      "name": "quickly flagged once as quickly and not also as quick",
+      "text": "Please deliver this update quickly.",
+      "expected": [
+        { "word": "quickly", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "Hinglish vague words in order",
+      "text": "Bhai jaldi aur accha banao, badhiya aur sundar aur aasan ho.",
+      "expected": [
+        { "word": "jaldi", "negationWarning": false },
+        { "word": "accha", "negationWarning": false },
+        { "word": "badhiya", "negationWarning": false },
+        { "word": "sundar", "negationWarning": false },
+        { "word": "aasan", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "multiple sentences preserving 2.5 and splitting on Devanagari danda",
+      "text": "We need a good app for 2.5 lakhs! Make it clean। Keep it minimal?",
+      "expected": [
+        {
+          "word": "good",
+          "negationWarning": false,
+          "sentence": "We need a good app for 2.5 lakhs!"
+        },
+        {
+          "word": "clean",
+          "negationWarning": false,
+          "sentence": "Make it clean।"
+        },
+        {
+          "word": "minimal",
+          "negationWarning": false,
+          "sentence": "Keep it minimal?"
+        }
+      ]
+    },
+    {
+      "name": "empty and non-string text returns empty array",
+      "text": "",
+      "expected": []
+    },
+    {
+      "name": "long sentence caps quote at 200 characters while keeping match",
+      "text": "Supercalifragilisticexpialidocious1 Supercalifragilisticexpialidocious2 Supercalifragilisticexpialidocious3 Supercalifragilisticexpialidocious4 Supercalifragilisticexpialidocious5 modern Supercalifragilisticexpialidocious6 Supercalifragilisticexpialidocious7 Supercalifragilisticexpialidocious8.",
+      "expected": [
+        { "word": "modern", "negationWarning": false }
+      ]
+    }
   ]
 }
