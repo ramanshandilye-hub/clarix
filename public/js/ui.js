@@ -2,6 +2,11 @@ import { EXAMPLE_REQUEST_TEXT, getFixtureResult } from "./fixtures.js";
 
 const MAX_LENGTH = 3000;
 const MAX_QUESTIONS = 5;
+const COPY_FEEDBACK_MS = 2000;
+
+let currentResult = null;
+let selectedItem = null;
+const copyTimers = new WeakMap();
 
 const FIELD_LABELS = {
   project_type: "Project type",
@@ -58,6 +63,10 @@ const dom = {
   countNeedsReview: document.getElementById("count-needs-review"),
   countVague: document.getElementById("count-vague"),
   countQuestions: document.getElementById("count-questions"),
+  copyAllBtn: document.getElementById("copy-all-btn"),
+  copyBriefBtn: document.getElementById("copy-brief-btn"),
+  copyChecklistBtn: document.getElementById("copy-checklist-btn"),
+  copyQuestionsBtn: document.getElementById("copy-questions-btn"),
 };
 
 // Parse query flags once on startup.
@@ -202,6 +211,52 @@ function renderHighlightedOriginal(originalText, items, vagueFlags) {
   dom.highlightedSection.hidden = false;
 }
 
+// Check that quoteVerified is true and start/end are valid bounds inside originalText.
+function isValidHighlightSpan(item, textLength) {
+  if (!item || item.quoteVerified !== true) {
+    return false;
+  }
+  if (!Number.isInteger(item.start) || !Number.isInteger(item.end)) {
+    return false;
+  }
+  return item.start >= 0 && item.end > item.start && item.end <= textLength;
+}
+
+// Highlight only the clicked item's quote, or render plain text with nothing highlighted.
+function renderHighlightedItemQuote(originalText, item) {
+  clearElement(dom.highlightedText);
+
+  if (typeof originalText !== "string" || originalText.length === 0) {
+    dom.highlightedSection.hidden = true;
+    return;
+  }
+
+  if (!isValidHighlightSpan(item, originalText.length)) {
+    dom.highlightedText.appendChild(document.createTextNode(originalText));
+    dom.highlightedSection.hidden = false;
+    return;
+  }
+
+  if (item.start > 0) {
+    dom.highlightedText.appendChild(
+      document.createTextNode(originalText.slice(0, item.start))
+    );
+  }
+
+  const markEl = document.createElement("mark");
+  markEl.textContent = originalText.slice(item.start, item.end);
+  dom.highlightedText.appendChild(markEl);
+
+  if (item.end < originalText.length) {
+    dom.highlightedText.appendChild(
+      document.createTextNode(originalText.slice(item.end))
+    );
+  }
+
+  dom.highlightedSection.hidden = false;
+  markEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
 function createStatusStamp(status) {
   const meta = STATUS_META[status] || STATUS_META.needs_review;
   const stamp = document.createElement("span");
@@ -240,9 +295,58 @@ function renderFieldStatus(fieldStatus, mode) {
   }
 }
 
+// Add the "user-edited" tag once to a card's badge row.
+function ensureUserEditedTag(badgesEl) {
+  if (badgesEl.querySelector(".user-edited-tag")) {
+    return;
+  }
+  const editedTag = document.createElement("span");
+  editedTag.className = "user-edited-tag";
+  editedTag.textContent = "user-edited";
+  badgesEl.appendChild(editedTag);
+}
+
+// Highlight the selected card in the list and its quote in the left pane.
+function selectItemCard(item, cardEl) {
+  const previousSelected = dom.resultsContainer.querySelectorAll(".item-card--selected");
+  for (const el of previousSelected) {
+    el.classList.remove("item-card--selected");
+  }
+  cardEl.classList.add("item-card--selected");
+  selectedItem = item;
+  const text = currentResult ? currentResult.originalText : "";
+  renderHighlightedItemQuote(text, item);
+}
+
+// Remove only the card from results without modifying originalText.
+function removeItemFromResult(targetItem) {
+  if (!currentResult || !Array.isArray(currentResult.items)) {
+    return;
+  }
+  const index = currentResult.items.indexOf(targetItem);
+  if (index === -1) {
+    return;
+  }
+  currentResult.items.splice(index, 1);
+
+  if (selectedItem === targetItem) {
+    selectedItem = null;
+    renderHighlightedOriginal(
+      currentResult.originalText,
+      currentResult.items,
+      currentResult.vagueFlags
+    );
+  }
+
+  renderItemBuckets(currentResult.items);
+}
+
 function buildItemCard(item) {
   const card = document.createElement("article");
   card.className = "item-card item-card--" + item.status;
+  if (item === selectedItem) {
+    card.classList.add("item-card--selected");
+  }
 
   const topRow = document.createElement("div");
   topRow.className = "card-top";
@@ -259,19 +363,50 @@ function buildItemCard(item) {
     badges.appendChild(aiTag);
   }
 
+  if (item.userEdited === true) {
+    ensureUserEditedTag(badges);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "card-actions";
+
   const fieldTag = document.createElement("span");
   fieldTag.className = "field-tag";
   fieldTag.textContent = formatFieldName(item.field);
 
-  topRow.appendChild(badges);
-  topRow.appendChild(fieldTag);
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "btn-card-remove";
+  removeBtn.textContent = "Remove";
+  removeBtn.setAttribute(
+    "aria-label",
+    "Remove " + (item.label || formatFieldName(item.field))
+  );
+  removeBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    removeItemFromResult(item);
+  });
 
-  const labelEl = document.createElement("p");
-  labelEl.className = "card-label";
-  labelEl.textContent = item.label || "";
+  actions.appendChild(fieldTag);
+  actions.appendChild(removeBtn);
+
+  topRow.appendChild(badges);
+  topRow.appendChild(actions);
+
+  const labelInput = document.createElement("input");
+  labelInput.type = "text";
+  labelInput.className = "card-label-input";
+  labelInput.value = item.label || "";
+  labelInput.setAttribute("aria-label", "Item label for " + formatFieldName(item.field));
+  // Editing sets userEdited = true and never changes status, category, or suggestedCategory.
+  labelInput.addEventListener("input", () => {
+    item.label = labelInput.value;
+    item.userEdited = true;
+    ensureUserEditedTag(badges);
+  });
 
   card.appendChild(topRow);
-  card.appendChild(labelEl);
+  card.appendChild(labelInput);
 
   if (item.quote && item.quote.length > 0) {
     const quoteRow = document.createElement("p");
@@ -305,6 +440,10 @@ function buildItemCard(item) {
     reasonEl.textContent = item.reason;
     card.appendChild(reasonEl);
   }
+
+  card.addEventListener("click", () => {
+    selectItemCard(item, card);
+  });
 
   return card;
 }
@@ -492,21 +631,172 @@ function renderQuestions(questions) {
     return;
   }
 
-  for (const question of limited) {
+  for (let i = 0; i < limited.length; i += 1) {
+    const question = limited[i];
     const li = document.createElement("li");
     li.className = "question-item";
+
+    const row = document.createElement("div");
+    row.className = "question-row";
 
     if (question.field) {
       const fieldEl = document.createElement("span");
       fieldEl.className = "question-field";
       fieldEl.textContent = formatFieldName(question.field);
-      li.appendChild(fieldEl);
+      row.appendChild(fieldEl);
     }
 
-    const textNode = document.createTextNode(question.text || "");
-    li.appendChild(textNode);
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "editor-input";
+    input.value = question.text || "";
+    input.setAttribute("aria-label", "Question " + (i + 1));
+    // Keep question text editable without changing field or item status.
+    input.addEventListener("input", () => {
+      question.text = input.value;
+    });
+
+    row.appendChild(input);
+    li.appendChild(row);
     dom.listQuestions.appendChild(li);
   }
+}
+
+// Build plain-text brief; use edited text only for confirmed lines.
+function formatBriefText(brief) {
+  const lines = brief && Array.isArray(brief.lines) ? brief.lines : [];
+  if (lines.length === 0) {
+    return "";
+  }
+  return lines
+    .map((line) => {
+      const label = formatFieldName(line.field);
+      const value = line.state === "confirmed" ? (line.text || "").trim() : "To be confirmed";
+      return label + ": " + (value || "To be confirmed");
+    })
+    .join("\n");
+}
+
+// Build plain-text deliverables checklist from current edited values.
+function formatChecklistText(checklist) {
+  const rows = Array.isArray(checklist) ? checklist : [];
+  if (rows.length === 0) {
+    return "";
+  }
+  return rows
+    .map((item) => {
+      const stateLabel = item.state === "confirmed" ? "Confirmed" : "To be confirmed";
+      const text = (item.text || "").trim();
+      return "- [" + stateLabel + "] " + text;
+    })
+    .join("\n");
+}
+
+// Build plain-text questions list (max 5) from current edited values.
+function formatQuestionsText(questions) {
+  const limited = (Array.isArray(questions) ? questions : []).slice(0, MAX_QUESTIONS);
+  if (limited.length === 0) {
+    return "";
+  }
+  return limited
+    .map((question, index) => {
+      const fieldPrefix = question.field ? "[" + formatFieldName(question.field) + "] " : "";
+      return (index + 1) + ". " + fieldPrefix + (question.text || "").trim();
+    })
+    .join("\n");
+}
+
+// Combine brief, checklist, and questions into one plain-text summary.
+function formatAllText(result) {
+  if (!result) {
+    return "";
+  }
+  const sections = [];
+  const briefText = formatBriefText(result.brief);
+  const checklistText = formatChecklistText(result.checklist);
+  const questionsText = formatQuestionsText(result.questions);
+
+  if (briefText) {
+    sections.push("BRIEF\n" + briefText);
+  }
+  if (checklistText) {
+    sections.push("DELIVERABLES CHECKLIST\n" + checklistText);
+  }
+  if (questionsText) {
+    sections.push("QUESTIONS\n" + questionsText);
+  }
+  return sections.join("\n\n");
+}
+
+// Copy plain text to the clipboard using Clipboard API with a safe textarea fallback.
+async function writeClipboardText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  helper.setAttribute("readonly", "");
+  helper.style.position = "fixed";
+  helper.style.opacity = "0";
+  document.body.appendChild(helper);
+  helper.select();
+  document.execCommand("copy");
+  document.body.removeChild(helper);
+}
+
+// Show "Copied" on the button for 2 seconds, then restore its original label.
+function showCopiedFeedback(button, originalLabel) {
+  const existingTimer = copyTimers.get(button);
+  if (existingTimer) {
+    clearTimeout(existingTimer);
+  }
+  button.textContent = "Copied";
+  button.classList.add("btn-copy--copied");
+
+  const timerId = setTimeout(() => {
+    button.textContent = originalLabel;
+    button.classList.remove("btn-copy--copied");
+    copyTimers.delete(button);
+  }, COPY_FEEDBACK_MS);
+
+  copyTimers.set(button, timerId);
+}
+
+async function handleCopyClick(button, originalLabel, buildTextFn) {
+  if (!currentResult) {
+    return;
+  }
+  const text = buildTextFn(currentResult);
+  try {
+    await writeClipboardText(text);
+    showCopiedFeedback(button, originalLabel);
+  } catch (err) {
+    showStatus("Could not copy to clipboard.", "warning");
+  }
+}
+
+// Group and render the four item buckets and their counters.
+function renderItemBuckets(items) {
+  const grouped = {
+    confirmed: [],
+    unclear: [],
+    missing: [],
+    needs_review: [],
+  };
+
+  for (const item of items) {
+    if (grouped[item.status]) {
+      grouped[item.status].push(item);
+    } else {
+      grouped.needs_review.push(item);
+    }
+  }
+
+  renderItemBucket(dom.listConfirmed, dom.countConfirmed, grouped.confirmed, "No confirmed items yet.");
+  renderItemBucket(dom.listUnclear, dom.countUnclear, grouped.unclear, "No unclear items.");
+  renderItemBucket(dom.listMissing, dom.countMissing, grouped.missing, "No missing items.");
+  renderItemBucket(dom.listNeedsReview, dom.countNeedsReview, grouped.needs_review, "Nothing waiting for review.");
 }
 
 // Verify Contract B shape before rendering so raw API items are never shown directly.
@@ -525,34 +815,19 @@ function isValidContractB(result) {
 }
 
 function renderResult(result, badgeKey, isPreview) {
+  currentResult = result;
+  selectedItem = null;
+
   renderSourceBadge(badgeKey, isPreview);
   renderHighlightedOriginal(result.originalText, result.items, result.vagueFlags);
-
-  const grouped = {
-    confirmed: [],
-    unclear: [],
-    missing: [],
-    needs_review: [],
-  };
-
-  for (const item of result.items) {
-    if (grouped[item.status]) {
-      grouped[item.status].push(item);
-    } else {
-      grouped.needs_review.push(item);
-    }
-  }
-
   renderFieldStatus(result.fieldStatus, result.mode);
-  renderItemBucket(dom.listConfirmed, dom.countConfirmed, grouped.confirmed, "No confirmed items yet.");
-  renderItemBucket(dom.listUnclear, dom.countUnclear, grouped.unclear, "No unclear items.");
-  renderItemBucket(dom.listMissing, dom.countMissing, grouped.missing, "No missing items.");
-  renderItemBucket(dom.listNeedsReview, dom.countNeedsReview, grouped.needs_review, "Nothing waiting for review.");
+  renderItemBuckets(result.items);
   renderVagueFlags(result.vagueFlags);
   renderBrief(result.brief);
   renderChecklist(result.checklist);
   renderQuestions(result.questions);
 
+  dom.copyAllBtn.hidden = false;
   dom.emptyState.hidden = true;
   dom.resultsContainer.hidden = false;
 }
@@ -645,6 +920,22 @@ function init() {
   dom.form.addEventListener("submit", (event) => {
     event.preventDefault();
     runAnalyze(options);
+  });
+
+  dom.copyBriefBtn.addEventListener("click", () => {
+    handleCopyClick(dom.copyBriefBtn, "Copy brief", (res) => formatBriefText(res.brief));
+  });
+
+  dom.copyChecklistBtn.addEventListener("click", () => {
+    handleCopyClick(dom.copyChecklistBtn, "Copy checklist", (res) => formatChecklistText(res.checklist));
+  });
+
+  dom.copyQuestionsBtn.addEventListener("click", () => {
+    handleCopyClick(dom.copyQuestionsBtn, "Copy questions", (res) => formatQuestionsText(res.questions));
+  });
+
+  dom.copyAllBtn.addEventListener("click", () => {
+    handleCopyClick(dom.copyAllBtn, "Copy all", (res) => formatAllText(res));
   });
 
   // In ?mock=1, prefill the example and render immediately for quick visual verification.
