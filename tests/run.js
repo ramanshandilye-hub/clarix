@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { verifyQuote } from "../public/js/verify.js";
 import { scanVagueWords } from "../public/js/rules.js";
+import { buildBrief } from "../public/js/brief.js";
+import { pickQuestions } from "../public/js/questions.js";
 
 const casesUrl = new URL("./cases.json", import.meta.url);
 const casesData = JSON.parse(readFileSync(casesUrl, "utf8"));
@@ -124,7 +126,103 @@ for (const testCase of casesData.scanVagueWords) {
   }
 }
 
-const total = casesData.verifyQuote.length + casesData.scanVagueWords.length;
+// 3. Run buildBrief cases.
+for (const testCase of casesData.buildBrief) {
+  const beforeItems = JSON.stringify(testCase.items);
+  const beforeFieldStatus = JSON.stringify(testCase.fieldStatus);
+
+  const actual = buildBrief(testCase.items, testCase.fieldStatus);
+  const expectedChecklist = testCase.expectedLines.map((line) => ({
+    text: line.text,
+    state: line.state,
+  }));
+
+  const linesMatch =
+    JSON.stringify(actual.lines) === JSON.stringify(testCase.expectedLines);
+  const checklistMatch =
+    JSON.stringify(actual.checklist) === JSON.stringify(expectedChecklist);
+  const inputsUnchanged =
+    JSON.stringify(testCase.items) === beforeItems &&
+    JSON.stringify(testCase.fieldStatus) === beforeFieldStatus;
+
+  if (linesMatch && checklistMatch && inputsUnchanged) {
+    passed += 1;
+    console.log(
+      `PASS [buildBrief]: ${testCase.name} | lines=${actual.lines.length} checklist=${actual.checklist.length}`
+    );
+  } else {
+    failed += 1;
+    console.log(
+      `FAIL [buildBrief]: ${testCase.name} | inputsUnchanged=${inputsUnchanged} | expected=${JSON.stringify(testCase.expectedLines)} actual=${JSON.stringify(actual)}`
+    );
+  }
+}
+
+// 4. Run pickQuestions cases.
+for (const testCase of casesData.pickQuestions) {
+  const beforeItems = JSON.stringify(testCase.items);
+  const beforeFieldStatus = JSON.stringify(testCase.fieldStatus);
+
+  const actual = pickQuestions(testCase.items, testCase.fieldStatus);
+  const expected = testCase.expected;
+
+  let casePassed =
+    actual.length <= 5 &&
+    actual.length === expected.length &&
+    JSON.stringify(testCase.items) === beforeItems &&
+    JSON.stringify(testCase.fieldStatus) === beforeFieldStatus;
+
+  let failureDetail = "";
+  if (!casePassed) {
+    failureDetail = `count or immutability check failed (len=${actual.length}, expected=${expected.length})`;
+  } else {
+    for (let i = 0; i < actual.length; i += 1) {
+      const actualQ = actual[i];
+      const expectedQ = expected[i];
+
+      if (actualQ.field !== expectedQ.field) {
+        casePassed = false;
+        failureDetail = `q[${i}] field mismatch: expected=${expectedQ.field}, got=${actualQ.field}`;
+        break;
+      }
+
+      if (typeof expectedQ.text === "string" && actualQ.text !== expectedQ.text) {
+        casePassed = false;
+        failureDetail = `q[${i}] text mismatch: expected=${JSON.stringify(expectedQ.text)}, got=${JSON.stringify(actualQ.text)}`;
+        break;
+      }
+
+      if (
+        typeof expectedQ.textContains === "string" &&
+        (typeof actualQ.text !== "string" ||
+          actualQ.text.trim().length === 0 ||
+          !actualQ.text.includes(expectedQ.textContains))
+      ) {
+        casePassed = false;
+        failureDetail = `q[${i}] text missing ${JSON.stringify(expectedQ.textContains)}: got=${JSON.stringify(actualQ.text)}`;
+        break;
+      }
+    }
+  }
+
+  if (casePassed) {
+    passed += 1;
+    console.log(
+      `PASS [pickQuestions]: ${testCase.name} | expected=${JSON.stringify(expected)} actual=${JSON.stringify(actual)}`
+    );
+  } else {
+    failed += 1;
+    console.log(
+      `FAIL [pickQuestions]: ${testCase.name} | ${failureDetail} | expected=${JSON.stringify(expected)} actual=${JSON.stringify(actual)}`
+    );
+  }
+}
+
+const total =
+  casesData.verifyQuote.length +
+  casesData.scanVagueWords.length +
+  casesData.buildBrief.length +
+  casesData.pickQuestions.length;
 console.log(`\nSummary: ${passed} passed, ${failed} failed, ${total} total`);
 
 if (failed > 0) {
