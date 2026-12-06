@@ -119,9 +119,12 @@ This is a single-run observation on short samples, not an accuracy benchmark. Th
 
 ## 9. AI tools disclosure
 
-- **Google Antigravity:** used for code generation.
-- **Claude:** used for explanations and code review.
-- **Gemini:** called by the Worker at runtime for requirement extraction.
+- Raman: Claude only.
+- Sachin: Google Antigravity (code and tests) and Claude (planning, review, edge cases).
+- Pratik: Google Antigravity (code) and Claude (review).
+- Gemini: runs inside the product at runtime for requirement extraction.
+
+No other AI tool was used in Round 2. (Round 1 plan was drafted with ChatGPT, Gemini and Claude, as disclosed in Round 1.)
 
 All code was reviewed and tested by the team.
 
