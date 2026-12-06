@@ -593,6 +593,43 @@
       "items": "invalid",
       "fieldStatus": null,
       "expected": []
+    },
+    {
+      "name": "confirmed field skips default template for unclear item while missing field still asks",
+      "items": [
+        { "id": "i1", "field": "deadline", "label": "Launch by 30 June 2027", "status": "confirmed", "start": 10 },
+        { "id": "i2", "field": "deadline", "label": "as soon as possible", "status": "unclear", "start": 50, "question": "" }
+      ],
+      "fieldStatus": {
+        "project_type": "confirmed",
+        "pages": "confirmed",
+        "features": "confirmed",
+        "content": "confirmed",
+        "budget": "missing",
+        "deadline": "confirmed",
+        "definition_of_done": "confirmed"
+      },
+      "expected": [
+        { "field": "budget", "text": "What is your target budget or budget range for this project?" }
+      ]
+    },
+    {
+      "name": "S1 regression: unclear deadline without confirmed item still asks default question",
+      "items": [
+        { "id": "i1", "field": "deadline", "label": "Vague wording: \"quickly\"", "status": "unclear", "quote": "Build a modern website quickly", "start": 0, "question": "" }
+      ],
+      "fieldStatus": {
+        "project_type": "confirmed",
+        "pages": "confirmed",
+        "features": "confirmed",
+        "content": "confirmed",
+        "budget": "confirmed",
+        "deadline": "unclear",
+        "definition_of_done": "confirmed"
+      },
+      "expected": [
+        { "field": "deadline", "text": "When do you need this completed or launched?" }
+      ]
     }
   ],
   "pipeline": [

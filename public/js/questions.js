@@ -52,18 +52,24 @@ function getMissingItemQuestion(items, field) {
   return DEFAULT_QUESTION_BY_FIELD.get(field) || "Can you clarify this requirement?";
 }
 
-function getUnclearItemQuestion(item) {
+function getUnclearItemQuestion(item, confirmedFields) {
   const customQuestion = getNonEmptyString(item.question);
   if (customQuestion.length > 0) {
     return customQuestion;
   }
 
-  if (item.field === "other") {
+  const field = getNonEmptyString(item.field);
+  if (field === "other") {
     return buildOtherQuestion(item);
   }
 
+  // Do not fall back to the generic template if this field already has a confirmed item.
+  if (confirmedFields.has(field)) {
+    return "";
+  }
+
   return (
-    DEFAULT_QUESTION_BY_FIELD.get(item.field) ||
+    DEFAULT_QUESTION_BY_FIELD.get(field) ||
     buildOtherQuestion(item)
   );
 }
@@ -75,6 +81,12 @@ export function pickQuestions(items, fieldStatus) {
 
   const questions = [];
   const usedFields = new Set();
+  const confirmedFields = new Set(
+    safeItems
+      .filter((item) => isPlainObject(item) && item.status === "confirmed")
+      .map((item) => getNonEmptyString(item.field))
+      .filter((field) => field.length > 0)
+  );
 
   // 1. Missing fields in priority order. Ignore needs_review, confirmed, and unchecked.
   for (const field of MISSING_PRIORITY) {
@@ -111,9 +123,14 @@ export function pickQuestions(items, fieldStatus) {
       continue;
     }
 
+    const text = getUnclearItemQuestion(item, confirmedFields);
+    if (text.length === 0) {
+      continue;
+    }
+
     questions.push({
       field,
-      text: getUnclearItemQuestion(item),
+      text,
     });
     usedFields.add(field);
   }
