@@ -1,6 +1,6 @@
 # ClariX
 
-Live link: (to be added by Raman before submission)
+Live link: https://clarix.raman-studentflow.workers.dev
 
 ## 1. What ClariX is
 
@@ -14,7 +14,7 @@ Core idea:
 
 ## 2. Features
 
-- **Paste and analyze:** Paste a client request up to 3000 characters and click `Analyze`, or click `Try an example` to fill the sample request and run the real analysis.
+- **Paste and analyze:** Paste a client request up to 3000 characters and click `Analyze`, or click `Try an example` to fill the sample request and run the real analysis. This uses live AI quota.
 - **Four item statuses and 7-field coverage:** Separates items into `Confirmed`, `Unclear`, `Missing`, and `Needs review`, and tracks 7 brief fields (`Project type`, `Pages`, `Features`, `Content`, `Budget`, `Deadline`, `Definition of done`).
 - **Verified quotes and highlights:** Each `Confirmed` or `Unclear` item includes a quote verified against the original text. Verified quotes and vague words are highlighted in the original text view, and clicking a card highlights that item's quote.
 - **Vague-word flags with negation warning:** Rule-based scanning (`public/js/rules.js`) flags vague words and shows a `Check negation` warning when words like `not`, `no`, `don't`, `never`, or `without` appear right before a match.
@@ -23,14 +23,14 @@ Core idea:
 - **Card editing and removal:** Item labels can be edited inline (adds a `user-edited` tag; edits change text only and never change status), and cards can be removed from the results view.
 - **Copy buttons:** `Copy brief`, `Copy checklist`, `Copy questions`, and `Copy all` copy plain-text summaries to the clipboard.
 - **Loading state with 10 second cooldown:** Shows `Analyzing...` while running, followed by a 10 second cooldown (`Wait 10s`) before the next run.
-- **Fallback mode:** When the AI fails, ClariX runs rule-based vague-word flags and shows the 7-field checklist with all fields marked `Needs your review`, without claiming AI extraction.
+- **Fallback mode:** When the AI fails, ClariX shows the banner `AI is busy, showing rule-based check. Try again in a minute.`, runs rule-based vague-word flags and shows the 7-field checklist with all fields marked `Needs your review`, without claiming AI extraction.
 - **Mock mode:** Setting `MOCK_MODE=true` in the Worker returns a fixed mock response from `/api/analyze` without calling Gemini.
 
 ## 3. Tech stack
 
 - Plain HTML, CSS, and JavaScript ES modules (no framework, no build step).
 - One Cloudflare Worker (`worker/index.js`) that serves `./public` as static files and handles `/api/*`.
-- Gemini API called only from the Worker (`worker/gemini.js`).
+- Gemini API called only from the Worker (`worker/gemini.js`). The Worker tries gemini-3.6-flash first, then gemini-3.5-flash-lite, gemini-3.1-flash-lite and gemini-3.8-flash, because free quota is per model.
 - Only `wrangler` (`4.86.0`) as a dev dependency (`package.json`).
 
 ## 4. Run locally
@@ -111,7 +111,9 @@ When running locally, open:
 Recorded against 10 short synthetic samples on 6 Dec 2026 in `Live AI` mode (one run per sample, except S2 which has two runs). Full details are in `tests/samples.json`.
 
 - **Matched fields:** 67 of 70 fields matched the hand-written expectations.
-- **Per-sample breakdown:** 7 samples matched 7/7 fields; 3 samples matched 6/7 fields (`S7` missed `project_type`, `S9` missed `features`, `S10` missed `content`).
+- **Per-sample breakdown:** 7 samples matched 7/7 fields; 3 samples matched 6/7 fields: S7 project_type (expected confirmed, got unclear), S9 features (expected missing, got unclear), S10 content (expected unclear, got missing).
+
+The expected values were written by hand before any AI output was seen.
 
 This is a single-run observation on short samples, not an accuracy benchmark. The Worker used its model fallback chain, and the exact model used per run was not recorded.
 
@@ -143,3 +145,4 @@ The free Gemini tier may use submitted content to improve Google products. Do no
 12. Prompt injection: in one test run a hidden instruction was not followed, but this is no guarantee. The quote check cannot stop an AI that follows a hidden instruction and gives a real quote with a wrong meaning. Our safeguards are the AI-suggested label and the freelancer review.
 13. There is no rate limiting on the server; the browser has only a 10 second cooldown, which can be bypassed by calling the API directly. The free Gemini quota is small. When the AI fails (including quota), the app shows fallback mode.
 14. Only pasted text works (no file or URL), up to 3000 characters, no login, no saving.
+15. Unclear questions come in text order, not by importance. Rule-based 'other' items can produce a question with a long quote (for example: Can you clarify what you need for "We want a simple online store with all the"?).
