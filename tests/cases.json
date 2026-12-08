@@ -281,6 +281,73 @@
       "expected": [
         { "word": "अच्छा", "negationWarning": false }
       ]
+    },
+    {
+      "name": "Hinglish negation nahi within 3 words after match",
+      "text": "Modern design nahi chahiye",
+      "expected": [
+        { "word": "modern", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "Devanagari negation नहीं within 3 words after match",
+      "text": "मुझे modern design नहीं चाहिए।",
+      "expected": [
+        { "word": "modern", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "Hinglish negation mat within 3 words after match",
+      "text": "Modern design mat banana",
+      "expected": [
+        { "word": "modern", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "Hinglish negation nahin within 3 words after match",
+      "text": "Modern design nahin chahiye",
+      "expected": [
+        { "word": "modern", "negationWarning": true }
+      ]
+    },
+    {
+      "name": "Devanagari negation नहीं। with danda keeps whole sentence and triggers warning",
+      "text": "Modern design नहीं।",
+      "expected": [
+        {
+          "word": "modern",
+          "negationWarning": true,
+          "sentence": "Modern design नहीं।"
+        }
+      ]
+    },
+    {
+      "name": "Hinglish negation more than 3 words after match is false",
+      "text": "Modern design chahiye aur login bhi aur cart bhi nahi",
+      "expected": [
+        { "word": "modern", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "Hinglish negation in next sentence only is false",
+      "text": "Modern design chahiye. Footer nahi chahiye.",
+      "expected": [
+        { "word": "modern", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "English negation after match is still false",
+      "text": "The design is modern, not cheap",
+      "expected": [
+        { "word": "modern", "negationWarning": false }
+      ]
+    },
+    {
+      "name": "multi-word phrase negation after match does not count internal phrase words",
+      "text": "We want all the necessary features nahi",
+      "expected": [
+        { "word": "all the necessary features", "negationWarning": true }
+      ]
     }
   ],
   "buildBrief": [
