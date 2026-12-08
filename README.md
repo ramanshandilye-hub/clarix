@@ -17,7 +17,7 @@ Core idea:
 - **Paste and analyze:** Paste a client request up to 3000 characters and click `Analyze`, or click `Try an example` to fill the sample request and run the real analysis. This uses live AI quota.
 - **Four item statuses and 7-field coverage:** Separates items into `Confirmed`, `Unclear`, `Missing`, and `Needs review`, and tracks 7 brief fields (`Project type`, `Pages`, `Features`, `Content`, `Budget`, `Deadline`, `Definition of done`).
 - **Verified quotes and highlights:** Each `Confirmed` or `Unclear` item includes a quote verified against the original text. Verified quotes and vague words are highlighted in the original text view, and clicking a card highlights that item's quote.
-- **Vague-word flags with negation warning:** Rule-based scanning (`public/js/rules.js`) flags vague words and shows a `Check negation` warning when words like `not`, `no`, `don't`, `never`, or `without` appear right before a match.
+- **Vague-word flags with negation warning:** Rule-based scanning (`public/js/rules.js`) flags vague words and shows a `Check negation` warning when an English negation (`not`, `no`, `don't`, `never`, `without`) appears in the 3 words before a match, or a Hinglish/Hindi negation (`nahi`, `nahin`, `mat`, `नहीं`) appears in the 3 words before or after it, in the same sentence. It is only a warning; the status never changes.
 - **Editable brief and deliverables checklist:** Built only from `Confirmed` items; all other fields stay `To be confirmed`. Text edits change wording only and never change item status.
 - **Up to 5 prioritized questions:** Picks at most 5 client questions from missing fields and unclear items (`public/js/questions.js`).
 - **Card editing and removal:** Item labels can be edited inline (adds a `user-edited` tag; edits change text only and never change status), and cards can be removed from the results view.
@@ -134,8 +134,8 @@ The free Gemini tier may use submitted content to improve Google products. Do no
 
 ## 11. Limitations
 
-1. Vague-word list has English, Roman Hinglish and 5 Devanagari words. Devanagari negation (`नहीं`) and Hinglish `"nahi"` are not detected. `"अच्छा"` used as an interjection can be flagged wrongly.
-2. Negation is detected only for `not`/`no`/`don't`/`never`/`without`. A case like `"No budget, modern design"` can show a wrong warning.
+1. Vague-word list has English, Roman Hinglish and 5 Devanagari words. `"अच्छा"` used as an interjection can be flagged wrongly.
+2. Negation warnings are hints only. A negation word in another clause (for example `"No budget, modern design"`) can show a wrong warning, and `isn't`, `won't`, `na` and `bina` are not detected.
 3. Quality words like `"slow"` are not in the vague-word list.
 4. A quote must not touch a letter or digit on either side (for example `"site"` does not match inside `"website"`). This is deliberate so partial words are never verified; such an item goes to Needs review.
 5. If a phrase repeats, the highlight shows the first match.
