@@ -149,3 +149,6 @@ The free Gemini tier may use submitted content to improve Google products. Do no
 13. There is no rate limiting on the server; the browser has only a 10 second cooldown, which can be bypassed by calling the API directly. The free Gemini quota is small. When the AI fails (including quota), the app shows fallback mode.
 14. Only pasted text works (no file or URL), up to 3000 characters, no login, no saving.
 15. Unclear questions come in text order, not by importance. Rule-based 'other' items can produce a question with a long quote (for example: Can you clarify what you need for "We want a simple online store with all the"?).
+16. In one long e-commerce test, one card mixed certainty: a features card was Confirmed although the payment provider was only being considered. Sub-requirements do not have their own status yet.
+17. Repeated vague words are listed as separate flags, and a word's context label can be wrong (for example, 'fast' under Deadline). Seen in one test.
+18. If a field already has a Confirmed item, ClariX no longer asks the generic question for it. A conflict-aware question (for example, 'is the date fixed or do you want it earlier?') appears only if the AI writes one.
