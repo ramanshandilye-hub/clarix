@@ -3,6 +3,7 @@ const CONTEXT_WORDS = 5;
 const NEGATION_LOOKBACK = 3;
 
 const NEGATION_WORDS = new Set(["not", "no", "don't", "never", "without"]);
+const HINDI_NEGATION_WORDS = new Set(["nahi", "nahin", "mat", "नहीं"]);
 
 export const VAGUE_WORDS = [
   "modern",
@@ -139,16 +140,30 @@ function addTrimmedSentence(sentences, fullText, rawStart, rawEnd) {
   }
 }
 
-// Check if any negation word appears in the 3 words immediately before the match in the sentence.
-function hasNegationBefore(sentenceText, relativeMatchStart) {
-  const textBefore = sentenceText.slice(0, relativeMatchStart);
-  const tokens = textBefore
+function extractCleanWords(textSlice) {
+  return textSlice
     .split(/\s+/)
     .map(cleanWordToken)
     .filter((token) => token.length > 0);
+}
 
-  const recentWords = tokens.slice(-NEGATION_LOOKBACK);
-  return recentWords.some((word) => NEGATION_WORDS.has(word));
+// Check English negations in the 3 words before, and Hindi/Hinglish negations in 3 words before or after.
+function hasNegationNear(sentenceText, relativeMatchStart, relativeMatchEnd) {
+  const beforeWords = extractCleanWords(
+    sentenceText.slice(0, relativeMatchStart)
+  ).slice(-NEGATION_LOOKBACK);
+  if (
+    beforeWords.some(
+      (word) => NEGATION_WORDS.has(word) || HINDI_NEGATION_WORDS.has(word)
+    )
+  ) {
+    return true;
+  }
+
+  const afterWords = extractCleanWords(
+    sentenceText.slice(relativeMatchEnd)
+  ).slice(0, NEGATION_LOOKBACK);
+  return afterWords.some((word) => HINDI_NEGATION_WORDS.has(word));
 }
 
 // Build a quote from the same sentence containing the match and up to 5 words on each side.
@@ -247,7 +262,11 @@ export function scanVagueWords(text) {
           quote,
           start,
           end,
-          negationWarning: hasNegationBefore(sentence.text, match.index),
+          negationWarning: hasNegationNear(
+            sentence.text,
+            match.index,
+            match.index + match[0].length
+          ),
           _matchStart: matchStart,
         });
       }
